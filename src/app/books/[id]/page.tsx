@@ -8,6 +8,7 @@ import { useBook, BOOKS_QUERY_KEY } from '@/features/books/hooks/use-books';
 import { useCategories, useAllCategories } from '@/features/categories/hooks/use-categories';
 import { usePublishers } from '@/features/publishers/hooks/use-publishers';
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { booksApi } from '@/features/books/api/books-api';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -99,8 +100,10 @@ export default function BookDetailsPage() {
           : 'Book changed to Private (hidden from customer storefront).'
       );
       setTimeout(() => setSuccessMessage(null), 4000);
-    } catch (err: any) {
-      alert(err.message || 'Failed to update publication status.');
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error && err.message ? err.message : 'Failed to update publication status.'
+      );
     } finally {
       setIsUpdatingStatus(false);
     }
