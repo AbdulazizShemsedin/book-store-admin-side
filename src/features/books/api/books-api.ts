@@ -13,6 +13,11 @@ import { uploadBookThumbnail, uploadBookAsset } from '@/lib/upload/multipart-upl
 import { Book } from '@/types/domain';
 import { BookFormData } from '../schemas/book-schema';
 
+function isPositivePrice(price: string | null | undefined): boolean {
+  const amount = Number(price);
+  return Number.isFinite(amount) && amount > 0;
+}
+
 export interface ListBooksParams {
   page?: number;
   pageSize?: number;
@@ -241,6 +246,30 @@ export const booksApi = {
    * Updates an existing book via PATCH /admin/api/book/{book_id}.
    */
   async update(id: string, data: UpdateBookRequestBody): Promise<void> {
+    if (data.status === 'public') {
+      const book = await apiClient.get<GetBookAdminResponseBody>(`/admin/api/book/${id}`);
+      const hasManuscript = Boolean(book.assets?.book?.trim());
+      const hasAudiobook = Boolean(book.assets?.audio?.trim());
+      const blockers: string[] = [];
+
+      if (!book.thumbnail?.trim()) {
+        blockers.push('Upload a cover.');
+      }
+      if (!hasManuscript && !hasAudiobook) {
+        blockers.push('Upload a manuscript or audiobook.');
+      }
+      if (hasManuscript && !isPositivePrice(data.book_price ?? book.price?.book_only)) {
+        blockers.push('Set the book price above zero.');
+      }
+      if (hasAudiobook && !isPositivePrice(data.audio_price ?? book.price?.audio_only)) {
+        blockers.push('Set the audiobook price above zero.');
+      }
+
+      if (blockers.length > 0) {
+        throw new Error(`Cannot make this book public. ${blockers.join(' ')}`);
+      }
+    }
+
     await apiClient.patch(`/admin/api/book/${id}`, data);
   },
 
