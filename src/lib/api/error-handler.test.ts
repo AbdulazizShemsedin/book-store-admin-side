@@ -3,6 +3,17 @@ import { ApiError, normalizeApiError } from './error-handler';
 import { ErrorModel } from '@/types/api';
 
 describe('ApiError & normalizeApiError', () => {
+  it('hides gateway diagnostics while preserving the HTTP status', async () => {
+    const response = new Response('ROUTER_EXTERNAL_TARGET_CONNECTION_ERROR cdg1::example', {
+      status: 502,
+    });
+
+    const error = await normalizeApiError(response);
+
+    expect(error.status).toBe(502);
+    expect(error.message).toBe('The service is temporarily unavailable. Please try again in a moment.');
+  });
+
   it('correctly maps RFC 7807 ErrorModel field errors', () => {
     const errorModel: ErrorModel = {
       title: 'Bad Request',

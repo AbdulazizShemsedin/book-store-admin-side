@@ -141,7 +141,7 @@ class ApiClient {
       // Network failures or unreachable backend
       throw new ApiError(
         0,
-        error instanceof Error ? error.message : 'Network error or backend unreachable'
+        'Could not connect to the service. Please try again.'
       );
     }
   }

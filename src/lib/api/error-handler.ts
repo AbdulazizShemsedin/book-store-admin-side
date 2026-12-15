@@ -59,6 +59,10 @@ export class ApiError extends Error {
  */
 export async function normalizeApiError(response: Response): Promise<ApiError> {
   const status = response.status;
+  if (status >= 500) {
+    return new ApiError(status, 'The service is temporarily unavailable. Please try again in a moment.');
+  }
+
   let rawJson: ErrorModel | null = null;
   let textFallback = '';
 
