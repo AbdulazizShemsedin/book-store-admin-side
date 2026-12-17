@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AdminShell } from '@/components/layout/admin-shell';
 import { PageHeader } from '@/components/layout/page-header';
@@ -19,8 +20,18 @@ import { AccountDialog, AdminAction } from '@/features/admin/account-dialog';
 import type { UserProfile } from '@/types/domain';
 
 export default function AdminsPage() {
-  const { user } = useAuth();
-  return <AdminShell>{user && <Directory key={user.id} user={user} />}</AdminShell>;
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && user && user.role !== 'owner') router.replace('/dashboard');
+  }, [isLoading, user, router]);
+
+  return (
+    <AdminShell>
+      {!isLoading && user?.role === 'owner' && <Directory key={user.id} user={user} />}
+    </AdminShell>
+  );
 }
 
 function Directory({ user }: { user: UserProfile }) {

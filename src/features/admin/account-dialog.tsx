@@ -59,14 +59,20 @@ export function AccountDialog({ action, roles, onClose, onSaved }: Props) {
         await adminApi.transfer(action.id, password);
         break;
     }
-    onSaved();
     toast.success(kind === 'transfer' ? 'Ownership transferred.' : 'Changes saved.');
+    if (kind === 'transfer') {
+      // Resetting the profile dismisses the whole directory, including this dialog.
+      // Closing just the dialog first would remount the account queries.
+      const refresh = client.resetQueries({ queryKey: ['admin-profile'] });
+      client.removeQueries({ queryKey: ['admins'] });
+      client.removeQueries({ queryKey: ['admin-roles'] });
+      router.replace('/dashboard');
+      await refresh;
+      return;
+    }
+    onSaved();
     client.invalidateQueries({ queryKey: ['admins'] });
     client.invalidateQueries({ queryKey: ['admin-roles'] });
-    if (kind === 'transfer') {
-      router.replace('/profile');
-      await client.resetQueries({ queryKey: ['admin-profile'] });
-    }
   }
 
   return (

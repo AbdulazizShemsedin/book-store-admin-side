@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { LocalizedNamesEditor, useSavingNames } from '@/components/localized-names-modal';
 import Image from 'next/image';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -30,6 +31,15 @@ interface AuthorEditModalProps {
 }
 
 export function AuthorEditModal({ author, isOpen, onClose }: AuthorEditModalProps) {
+  if (!isOpen || !author) return null;
+  return <AuthorEditor key={author.id} author={author} onClose={onClose} />;
+}
+
+function AuthorEditor({ author, onClose }: { author: Author; onClose: () => void }) {
+  const [section, setSection] = useState<'Profile' | 'Localized names'>('Profile');
+  const [namesOpened, setNamesOpened] = useState(false);
+  const showNames = section === 'Localized names';
+  const savingNames = useSavingNames('author', author.id);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
 
@@ -44,7 +54,6 @@ export function AuthorEditModal({ author, isOpen, onClose }: AuthorEditModalProp
   const {
     register,
     handleSubmit,
-    reset,
     control,
     setError,
     formState: { errors },
@@ -57,23 +66,6 @@ export function AuthorEditModal({ author, isOpen, onClose }: AuthorEditModalProp
       photoUrl: author?.photoUrl || '',
     },
   });
-
-  // Re-sync form when author prop changes
-  useEffect(() => {
-    if (author) {
-      reset({
-        name: author.name || '',
-        nationality: author.nationality || '',
-        bio: author.bio || '',
-        photoUrl: author.photoUrl || '',
-      });
-      setAvatarPreview(author.photoUrl || null);
-      setAvatarSuccess(false);
-      setAvatarError(null);
-      setFormError(null);
-      setFormSuccess(null);
-    }
-  }, [author, reset]);
 
   const updateMutation = useUpdateAuthor(() => {
     setFormSuccess('Author profile updated successfully!');
@@ -131,16 +123,31 @@ export function AuthorEditModal({ author, isOpen, onClose }: AuthorEditModalProp
     }
   };
 
-  if (!author) return null;
-
   return (
     <Modal
-      isOpen={isOpen}
-      onClose={onClose}
+      isOpen
+      onClose={() => !savingNames && onClose()}
       title={`Edit: ${author.name}`}
-      subtitle="Update credentials, nationality, or profile headshot"
+      subtitle={showNames ? 'Localized names are saved separately from the profile.' : 'Update the author profile or manage localized names.'}
       maxWidth="md"
     >
+      <div className="mb-4 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        {(['Profile', 'Localized names'] as const).map(label => (
+          <button key={label} type="button" aria-pressed={section === label}
+            disabled={savingNames || updateMutation.isPending || !!formSuccess}
+            onClick={() => {
+              if (label === 'Localized names') setNamesOpened(true);
+              setSection(label);
+            }}
+            className="flex-1 rounded-lg px-2 py-2 text-sm font-semibold text-slate-600 aria-pressed:bg-white aria-pressed:text-emerald-800 aria-pressed:shadow-sm dark:text-slate-300 dark:aria-pressed:bg-slate-900 dark:aria-pressed:text-emerald-300">
+            {label}
+          </button>
+        ))}
+      </div>
+      <div hidden={!showNames}>
+        {namesOpened && <LocalizedNamesEditor resource="author" item={author} />}
+      </div>
+      <div hidden={showNames}>
       {formError && (
         <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium border border-red-200">
           {formError}
@@ -252,6 +259,7 @@ export function AuthorEditModal({ author, isOpen, onClose }: AuthorEditModalProp
           </Button>
         </div>
       </form>
+      </div>
     </Modal>
   );
 }

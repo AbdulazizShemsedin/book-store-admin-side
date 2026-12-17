@@ -152,9 +152,11 @@ export function Header() {
               <Link href="/profile" className="block rounded-xl px-3 py-2 text-xs font-semibold hover:bg-emerald-500/10">
                 My profile
               </Link>
-              <Link href="/admins" className="block rounded-xl px-3 py-2 text-xs font-semibold hover:bg-emerald-500/10">
-                Admins &amp; roles
-              </Link>
+              {user?.role === 'owner' && (
+                <Link href="/admins" className="block rounded-xl px-3 py-2 text-xs font-semibold hover:bg-emerald-500/10">
+                  Admins &amp; roles
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={async () => {
