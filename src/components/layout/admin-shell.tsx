@@ -44,23 +44,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative flex h-screen w-screen overflow-hidden bg-[#edf2ef] dark:bg-[#06090e] text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-950 dark:selection:text-emerald-200 transition-colors duration-200">
-      {/* High-Precision Multi-Stop Optical Chromatic Backdrops */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        {/* Top-Right Emerald Aurora */}
-        <div className="absolute -top-32 right-[-5%] w-[720px] h-[720px] rounded-full bg-gradient-to-br from-emerald-500/25 via-emerald-600/15 to-transparent dark:from-emerald-500/20 dark:via-emerald-900/25 dark:to-transparent blur-[140px] transform-gpu animate-pulse [animation-duration:8s]" />
-
-        {/* Center-Left Teal Spotlight */}
-        <div className="absolute top-[30%] -left-[10%] w-[680px] h-[680px] rounded-full bg-gradient-to-tr from-teal-500/20 via-emerald-600/10 to-transparent dark:from-teal-900/20 dark:via-emerald-950/30 dark:to-transparent blur-[130px] transform-gpu" />
-
-        {/* Bottom-Right Deep Forest Glow */}
-        <div className="absolute -bottom-40 right-[15%] w-[800px] h-[800px] rounded-full bg-gradient-to-tl from-emerald-700/20 via-teal-600/15 to-transparent dark:from-emerald-950/30 dark:via-slate-900/50 dark:to-transparent blur-[150px] transform-gpu" />
-
-        {/* Bottom-Left Subtle Indigo Counterbalance */}
-        <div className="absolute -bottom-20 -left-[5%] w-[500px] h-[500px] rounded-full bg-gradient-to-tr from-indigo-500/10 via-teal-400/5 to-transparent dark:from-indigo-950/20 dark:via-slate-950/40 dark:to-transparent blur-[120px] transform-gpu" />
-
-        {/* Micro-Dot Noise Grid Texture for Depth Refraction */}
-        <div className="absolute inset-0 bg-noise-overlay opacity-60 pointer-events-none" />
-      </div>
+      <div aria-hidden="true" className="admin-backdrop pointer-events-none absolute inset-0" />
 
       <ConnectivityBanner />
       <CommandPalette />
@@ -78,7 +62,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <Sidebar />
 
       {/* Main Content Area with Independent Scroll Container */}
-      <div className="relative z-10 flex-1 flex flex-col min-w-0 h-screen overflow-hidden transition-all duration-300">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         <Header />
         <main className="flex-1 p-6 sm:p-8 overflow-y-auto overscroll-contain">{children}</main>
       </div>

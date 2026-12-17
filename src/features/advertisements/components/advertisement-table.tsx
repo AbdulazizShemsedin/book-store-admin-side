@@ -103,7 +103,7 @@ export function AdvertisementTable({
       <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-320px)] min-h-[340px] relative scroll-smooth overscroll-contain">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="sticky top-0 z-10 glass-table-th backdrop-blur-2xl">
+            <tr className="sticky top-0 z-10 glass-table-th">
               <th className="py-3.5 px-5 w-48">Banner</th>
               <th className="py-3.5 px-4">Campaign Message</th>
               <th className="py-3.5 px-4">Timing & Expiry</th>
@@ -192,7 +192,7 @@ export function AdvertisementTable({
                         e.stopPropagation();
                         onSelectAd(ad.id);
                       }}
-                      className="text-xs rounded-xl shadow-2xs backdrop-blur-md"
+                      className="text-xs rounded-xl shadow-2xs"
                     >
                       Details
                     </Button>

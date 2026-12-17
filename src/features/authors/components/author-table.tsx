@@ -1,5 +1,7 @@
 'use client';
 
+import { useHoverPrefetch } from '@/lib/hooks/use-hover-prefetch';
+
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -35,23 +37,32 @@ function getInitials(name: string): string {
 interface AuthorTableRowProps {
   author: Author;
   measureRef?: (node: HTMLElement | null) => void;
-  onPrefetch?: () => void;
+  index?: number;
   onEdit: (author: Author) => void;
   onDelete?: (author: Author) => void;
 }
 
-function AuthorTableRow({
+const AuthorTableRow = React.memo(function AuthorTableRow({
   author,
   measureRef,
-  onPrefetch,
+  index,
   onEdit,
   onDelete,
 }: AuthorTableRowProps) {
+  const queryClient = useQueryClient();
+  const hover = useHoverPrefetch(() => {
+    queryClient.prefetchQuery({
+      queryKey: [AUTHORS_QUERY_KEY, author.id],
+      queryFn: () => authorsApi.getById(author.id),
+      staleTime: 60 * 1000,
+    });
+  });
   return (
     <tr
       key={author.id}
       ref={measureRef}
-      onMouseEnter={onPrefetch}
+      data-index={index}
+      {...hover}
       className="glass-table-row group relative"
     >
       {/* Author Name & Profile Photo */}
@@ -67,7 +78,7 @@ function AuthorTableRow({
               className="w-10 h-10 rounded-full object-cover border border-slate-200/80 dark:border-white/10 flex-shrink-0 shadow-xs group-hover:scale-105 transition-transform duration-200 ease-out"
             />
           ) : (
-            <div className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-xs group-hover:scale-105 transition-transform duration-200 ease-out backdrop-blur-sm">
+            <div className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-xs group-hover:scale-105 transition-transform duration-200 ease-out">
               {getInitials(author.name)}
             </div>
           )}
@@ -97,7 +108,7 @@ function AuthorTableRow({
       {/* Nationality */}
       <td className="py-3.5 px-4 whitespace-nowrap">
         {author.nationality ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/70 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/10 backdrop-blur-sm">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/70 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/10">
             <GlobeHemisphereWest className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
             <span>{author.nationality}</span>
           </span>
@@ -110,7 +121,7 @@ function AuthorTableRow({
       <td className="py-3.5 px-4 whitespace-nowrap">
         <Link
           href={`/books?author_id=${encodeURIComponent(author.id)}&author_name=${encodeURIComponent(author.name)}`}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-100 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 transition-all shadow-2xs group/link backdrop-blur-sm"
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-100 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 transition-all shadow-2xs group/link"
           title={`View catalog books by ${author.name}`}
         >
           <BookOpen className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
@@ -128,7 +139,7 @@ function AuthorTableRow({
         <div className="flex items-center justify-end gap-1.5">
           <Link
             href={`/authors/${author.id}`}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-900 dark:hover:text-white bg-white/70 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.12] border border-white/80 dark:border-white/10 shadow-2xs backdrop-blur-md transition-all active:scale-[0.98]"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-900 dark:hover:text-white bg-white/70 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.12] border border-white/80 dark:border-white/10 shadow-2xs transition-all active:scale-[0.98]"
             title="View author profile & books"
           >
             <Eye className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 group-hover:text-emerald-700" />
@@ -137,7 +148,7 @@ function AuthorTableRow({
           <button
             type="button"
             onClick={() => onEdit(author)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 hover:text-white dark:hover:text-white bg-emerald-500/10 hover:bg-emerald-700 dark:hover:bg-emerald-600 border border-emerald-500/25 shadow-2xs backdrop-blur-md transition-all active:scale-[0.98]"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 hover:text-white dark:hover:text-white bg-emerald-500/10 hover:bg-emerald-700 dark:hover:bg-emerald-600 border border-emerald-500/25 shadow-2xs transition-all active:scale-[0.98]"
             title="Edit author profile & photo"
           >
             <PencilSimple className="w-3.5 h-3.5" weight="bold" />
@@ -157,7 +168,7 @@ function AuthorTableRow({
       </td>
     </tr>
   );
-}
+});
 
 function AuthorTableSkeleton() {
   return (
@@ -210,7 +221,6 @@ export function AuthorTable({
   onRetry,
   onDelete,
 }: AuthorTableProps) {
-  const queryClient = useQueryClient();
   const [editingAuthor, setEditingAuthor] = useState<Author | null>(null);
   const parentRef = React.useRef<HTMLDivElement>(null);
 
@@ -259,14 +269,6 @@ export function AuthorTable({
     );
   }
 
-  const handlePrefetch = (authorId: string) => {
-    queryClient.prefetchQuery({
-      queryKey: [AUTHORS_QUERY_KEY, authorId],
-      queryFn: () => authorsApi.getById(authorId),
-      staleTime: 60 * 1000,
-    });
-  };
-
   return (
     <>
       <div className="glass-panel rounded-3xl shadow-xs overflow-hidden">
@@ -276,7 +278,7 @@ export function AuthorTable({
         >
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="sticky top-0 z-10 glass-table-th backdrop-blur-2xl">
+              <tr className="sticky top-0 z-10 glass-table-th">
                 <th className="py-3.5 px-5">Author</th>
                 <th className="py-3.5 px-4">Nationality</th>
                 <th className="py-3.5 px-4">Catalog Works</th>
@@ -298,9 +300,9 @@ export function AuthorTable({
                       <AuthorTableRow
                         key={author.id}
                         author={author}
+                        index={virtualRow.index}
                         measureRef={rowVirtualizer.measureElement}
-                        onPrefetch={() => handlePrefetch(author.id)}
-                        onEdit={(a) => setEditingAuthor(a)}
+                        onEdit={setEditingAuthor}
                         onDelete={onDelete}
                       />
                     );
@@ -316,8 +318,7 @@ export function AuthorTable({
                   <AuthorTableRow
                     key={author.id}
                     author={author}
-                    onPrefetch={() => handlePrefetch(author.id)}
-                    onEdit={(a) => setEditingAuthor(a)}
+                    onEdit={setEditingAuthor}
                     onDelete={onDelete}
                   />
                 ))

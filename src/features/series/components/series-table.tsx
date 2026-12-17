@@ -69,7 +69,7 @@ export function SeriesTable() {
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-320px)] min-h-[380px] relative scroll-smooth overscroll-contain">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="sticky top-0 z-10 glass-table-th backdrop-blur-2xl">
+              <tr className="sticky top-0 z-10 glass-table-th">
                 <th className="py-3.5 px-4">Series Name</th>
                 <th className="py-3.5 px-4">Created Date</th>
                 <th className="py-3.5 px-4 text-right">Actions</th>

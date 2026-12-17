@@ -1,5 +1,7 @@
 'use client';
 
+import { useHoverPrefetch } from '@/lib/hooks/use-hover-prefetch';
+
 import { BookPricing } from '@/features/books/components/book-pricing';
 
 import React, { useState } from 'react';
@@ -49,6 +51,7 @@ interface BookCardItemProps {
 }
 
 function BookCardItem({ book, onPrefetch }: BookCardItemProps) {
+  const hover = useHoverPrefetch(onPrefetch);
   const queryClient = useQueryClient();
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const isPublic =
@@ -87,7 +90,7 @@ function BookCardItem({ book, onPrefetch }: BookCardItemProps) {
 
   return (
     <div
-      onMouseEnter={onPrefetch}
+      {...hover}
       className="glass-panel glass-card-interactive group rounded-2xl p-2.5 flex flex-col justify-between overflow-hidden relative border border-white/80 dark:border-white/10 hover:border-emerald-600/40 dark:hover:border-emerald-500/40 transition-all duration-200 shadow-2xs hover:shadow-lg hover:-translate-y-0.5"
     >
       {/* Top Cover Section - Compact 4:5 Book Ratio */}
@@ -122,7 +125,7 @@ function BookCardItem({ book, onPrefetch }: BookCardItemProps) {
               {(book.hasBook || book.assets?.book) && (
                 <span
                   className={cn(
-                    'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold backdrop-blur-md shadow-xs border',
+                    'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold shadow-xs border',
                     book.assets?.book?.toLowerCase().includes('.pdf') || book.format?.toLowerCase() === 'pdf'
                       ? 'bg-rose-950/85 text-rose-200 border-rose-400/30'
                       : 'bg-emerald-950/85 text-emerald-200 border-emerald-400/30'
@@ -140,7 +143,7 @@ function BookCardItem({ book, onPrefetch }: BookCardItemProps) {
               )}
 
               {book.hasAudiobook && (
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-indigo-950/85 text-indigo-200 border border-indigo-400/30 backdrop-blur-md shadow-xs">
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-indigo-950/85 text-indigo-200 border border-indigo-400/30 shadow-xs">
                   <Headphones className="w-2.5 h-2.5 text-indigo-300" weight="bold" />
                   <span>Audio</span>
                 </span>
@@ -149,12 +152,12 @@ function BookCardItem({ book, onPrefetch }: BookCardItemProps) {
 
             {/* Publication Status Pill */}
             {!visibilityKnown ? <span className="text-xs text-slate-500">Unknown</span> : isPublic ? (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-600/90 text-white border border-emerald-400/40 backdrop-blur-md shadow-xs">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-600/90 text-white border border-emerald-400/40 shadow-xs">
                 <span className="w-1 h-1 rounded-full bg-white animate-pulse" />
                 <span>Public</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-600/90 text-white border border-amber-400/40 backdrop-blur-md shadow-xs">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-600/90 text-white border border-amber-400/40 shadow-xs">
                 <span className="w-1 h-1 rounded-full bg-white" />
                 <span>Private</span>
               </span>
@@ -163,7 +166,7 @@ function BookCardItem({ book, onPrefetch }: BookCardItemProps) {
 
           {/* Subtle Hover Action Pill */}
           <div className="absolute inset-0 bg-slate-950/30 opacity-0 group-hover/cover:opacity-100 transition-opacity duration-200 flex items-center justify-center p-2">
-            <span className="text-[10px] font-bold text-white bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/20 shadow-md">
+            <span className="text-[10px] font-bold text-white bg-black/70 px-2.5 py-1 rounded-lg border border-white/20 shadow-md">
               View &rarr;
             </span>
           </div>
@@ -236,7 +239,7 @@ function BookCardItem({ book, onPrefetch }: BookCardItemProps) {
         {/* View Details Link */}
         <Link
           href={`/books/${book.id}`}
-          className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-900 dark:hover:text-emerald-300 bg-white/70 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.12] border border-white/80 dark:border-white/10 shadow-2xs backdrop-blur-md transition-all active:scale-[0.98]"
+          className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-900 dark:hover:text-emerald-300 bg-white/70 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.12] border border-white/80 dark:border-white/10 shadow-2xs transition-all active:scale-[0.98]"
           title="View full details"
         >
           <Eye className="w-3 h-3 text-slate-500 dark:text-slate-400 group-hover:text-emerald-700" />

@@ -106,7 +106,7 @@ export function PublisherTable({
       <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-320px)] min-h-[380px] relative scroll-smooth overscroll-contain">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="sticky top-0 z-10 glass-table-th backdrop-blur-2xl">
+            <tr className="sticky top-0 z-10 glass-table-th">
               <th className="py-3.5 px-5">Publisher Imprint</th>
               <th className="py-3.5 px-4">Status</th>
               <th className="py-3.5 px-4">Cataloged Titles</th>
@@ -142,7 +142,7 @@ export function PublisherTable({
 
                   {/* Status */}
                   <td className="py-3.5 px-4">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 backdrop-blur-sm">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20">
                       {pub.status || '—'}
                     </span>
                   </td>
@@ -151,7 +151,7 @@ export function PublisherTable({
                   <td className="py-3.5 px-4">
                     <Link
                       href={`/books?publisher=${encodeURIComponent(pub.name)}`}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/70 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:text-emerald-800 dark:hover:text-emerald-300 border border-slate-200/70 dark:border-white/10 transition-colors shadow-2xs backdrop-blur-sm"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/70 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:text-emerald-800 dark:hover:text-emerald-300 border border-slate-200/70 dark:border-white/10 transition-colors shadow-2xs"
                     >
                       <BookOpen className="w-3.5 h-3.5 text-slate-400" />
                       <span>{pub.booksCount == null ? 'View books' : pub.booksCount + ' books'}</span>
@@ -170,7 +170,7 @@ export function PublisherTable({
                             staleTime: 60 * 1000,
                           });
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-300 bg-white/70 dark:bg-white/[0.05] hover:bg-white dark:hover:bg-white/[0.1] border border-white/80 dark:border-white/10 shadow-2xs backdrop-blur-md transition-all active:scale-[0.98]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-300 bg-white/70 dark:bg-white/[0.05] hover:bg-white dark:hover:bg-white/[0.1] border border-white/80 dark:border-white/10 shadow-2xs transition-all active:scale-[0.98]"
                       >
                         <Eye className="w-3.5 h-3.5 text-slate-400" />
                         <span>View</span>
@@ -180,7 +180,7 @@ export function PublisherTable({
                         <button
                           type="button"
                           onClick={() => onEdit(pub)}
-                          className="p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-white/70 dark:bg-white/[0.05] hover:bg-white dark:hover:bg-white/[0.1] border border-white/80 dark:border-white/10 shadow-2xs backdrop-blur-md transition-all active:scale-[0.98]"
+                          className="p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-white/70 dark:bg-white/[0.05] hover:bg-white dark:hover:bg-white/[0.1] border border-white/80 dark:border-white/10 shadow-2xs transition-all active:scale-[0.98]"
                           title="Edit publisher"
                         >
                           <PencilSimple className="w-3.5 h-3.5" />
@@ -191,7 +191,7 @@ export function PublisherTable({
                         <button
                           type="button"
                           onClick={() => onDelete(pub)}
-                          className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 bg-white/70 dark:bg-white/[0.05] hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-white/80 dark:border-white/10 shadow-2xs backdrop-blur-md transition-all active:scale-[0.98]"
+                          className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 bg-white/70 dark:bg-white/[0.05] hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-white/80 dark:border-white/10 shadow-2xs transition-all active:scale-[0.98]"
                           title="Delete publisher"
                         >
                           <Trash className="w-3.5 h-3.5" />

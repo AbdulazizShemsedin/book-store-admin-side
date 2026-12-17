@@ -47,7 +47,7 @@ export function Header() {
   const userEmail = user?.email;
 
   return (
-    <header className="h-16 px-6 sm:px-8 bg-white/70 dark:bg-[#090d16]/65 backdrop-blur-2xl border-b border-white/80 dark:border-white/10 flex items-center justify-between sticky top-0 z-30 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_24px_-4px_rgba(0,0,0,0.4)] transition-colors duration-200">
+    <header className="h-16 px-6 sm:px-8 bg-white/70 dark:bg-[#090d16]/65 border-b border-white/80 dark:border-white/10 flex items-center justify-between sticky top-0 z-30 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_24px_-4px_rgba(0,0,0,0.4)] transition-colors duration-200">
       <div className="flex min-w-0 items-center gap-3">
         {/* Sidebar Collapse Toggle Button */}
         <button
@@ -55,7 +55,7 @@ export function Header() {
           onClick={toggleSidebar}
           aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-white/10 rounded-xl transition-colors backdrop-blur-md"
+          className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-white/10 rounded-xl transition-colors"
         >
           <List className="w-5 h-5" weight="bold" />
         </button>
@@ -70,7 +70,7 @@ export function Header() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search titles, authors, publishers..."
-            className="w-full h-9 pl-10 pr-14 text-xs bg-white/60 dark:bg-white/[0.04] backdrop-blur-md border border-white/90 dark:border-white/10 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#0d121d] focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:focus:ring-emerald-500/20 focus:border-emerald-700 dark:focus:border-emerald-500 shadow-2xs transition-all"
+            className="w-full h-9 pl-10 pr-14 text-xs bg-white/60 dark:bg-white/[0.04] border border-white/90 dark:border-white/10 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#0d121d] focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:focus:ring-emerald-500/20 focus:border-emerald-700 dark:focus:border-emerald-500 shadow-2xs transition-colors"
           />
           <button
             type="button"
@@ -112,7 +112,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setIsUserMenuOpen((prev) => !prev)}
-            className="flex items-center gap-2.5 p-1.5 pr-2.5 rounded-xl bg-white/70 dark:bg-white/[0.05] hover:bg-white dark:hover:bg-white/[0.1] border border-white/80 dark:border-white/10 shadow-2xs backdrop-blur-md transition-all active:scale-[0.98]"
+            className="flex items-center gap-2.5 p-1.5 pr-2.5 rounded-xl bg-white/70 dark:bg-white/[0.05] hover:bg-white dark:hover:bg-white/[0.1] border border-white/80 dark:border-white/10 shadow-2xs transition-all active:scale-[0.98]"
             title={`${userName} (${userEmail})`}
             aria-label="User account menu"
             aria-expanded={isUserMenuOpen}
@@ -138,7 +138,7 @@ export function Header() {
 
           {/* User Popover Menu */}
           {isUserMenuOpen && (
-            <div className="absolute right-0 top-full mt-2 w-56 bg-white/90 dark:bg-[#0d121d]/95 backdrop-blur-2xl border border-white/80 dark:border-white/10 rounded-2xl shadow-xl p-1.5 z-50 animate-scale-in">
+            <div className="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-[#0d121d] border border-white/80 dark:border-white/10 rounded-2xl shadow-xl p-1.5 z-50 animate-scale-in">
               <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-white/10 mb-1">
                 <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                   {userName}

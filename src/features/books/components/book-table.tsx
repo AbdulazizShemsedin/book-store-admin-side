@@ -1,5 +1,7 @@
 'use client';
 
+import { useHoverPrefetch } from '@/lib/hooks/use-hover-prefetch';
+
 import { BookPricing } from '@/features/books/components/book-pricing';
 
 import React from 'react';
@@ -45,12 +47,19 @@ const LANGUAGE_LABELS: Record<string, string> = {
 
 interface BookTableRowProps {
   book: Book;
-  onPrefetch: () => void;
+  index?: number;
   measureRef?: (node: HTMLElement | null) => void;
 }
 
-function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
+const BookTableRow = React.memo(function BookTableRow({ book, index, measureRef }: BookTableRowProps) {
   const queryClient = useQueryClient();
+  const hover = useHoverPrefetch(() => {
+    queryClient.prefetchQuery({
+      queryKey: [BOOKS_QUERY_KEY, book.id],
+      queryFn: () => booksApi.getById(book.id),
+      staleTime: 60 * 1000,
+    });
+  });
   const [isUpdatingStatus, setIsUpdatingStatus] = React.useState(false);
   const isPublic = book.status?.toLowerCase() === 'public' || book.status?.toLowerCase() === 'published';
   const visibilityKnown = isPublic || book.status?.toLowerCase() === 'private';
@@ -93,7 +102,8 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
     <tr
       key={book.id}
       ref={measureRef}
-      onMouseEnter={onPrefetch}
+      data-index={index}
+      {...hover}
       className="glass-table-row group relative"
     >
       {/* Cover Thumbnail */}
@@ -136,7 +146,7 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
       {/* Language */}
       <td className="py-3 px-3 whitespace-nowrap">
         {langLabel ? (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/70 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/10 backdrop-blur-sm">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/70 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/10">
             <Translate className="w-3 h-3 text-slate-500 dark:text-slate-400" />
             <span>{langLabel}</span>
           </span>
@@ -148,12 +158,12 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
       {/* Publication Status */}
       <td className="py-3 px-3 whitespace-nowrap">
         {!visibilityKnown ? <span className="text-xs text-slate-500">Unknown</span> : isPublic ? (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 backdrop-blur-sm">
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             <span>Public</span>
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20 backdrop-blur-sm">
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
             <span>Private</span>
           </span>
@@ -167,7 +177,7 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
             {book.tags.slice(0, 2).map((t, i) => (
               <span
                 key={i}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 backdrop-blur-sm"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20"
               >
                 <Tag className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" />
                 <span className="truncate max-w-[80px]">{t}</span>
@@ -213,7 +223,7 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
           {(book.hasBook || book.assets?.book) && (
             <span
               className={cn(
-                'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border backdrop-blur-sm',
+                'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border',
                 book.assets?.book?.toLowerCase().includes('.pdf') || book.format?.toLowerCase() === 'pdf'
                   ? 'bg-rose-500/10 text-rose-800 dark:text-rose-300 border-rose-500/20'
                   : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/20'
@@ -232,7 +242,7 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
 
           {/* Audiobook Badge */}
           {book.hasAudiobook && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 backdrop-blur-sm">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
               <Headphones className="w-3 h-3 text-indigo-600 dark:text-indigo-400" weight="bold" />
               <span>Audio</span>
             </span>
@@ -250,7 +260,7 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
       </td>
 
       {/* Sticky Actions Column */}
-      <td className="sticky right-0 z-10 py-3 px-4 text-right whitespace-nowrap w-44 bg-white/95 dark:bg-[#0c121d]/95 backdrop-blur-xl border-l border-slate-200/80 dark:border-white/10 shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.06)] dark:shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.4)] group-hover:bg-[#f0fdf4]/95 dark:group-hover:bg-[#0f1f1a]/95 transition-colors">
+      <td className="sticky right-0 z-10 py-3 px-4 text-right whitespace-nowrap w-44 bg-white dark:bg-[#0c121d] border-l border-slate-200/80 dark:border-white/10 shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.06)] dark:shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.4)] group-hover:bg-[#f0fdf4] dark:group-hover:bg-[#0f1f1a] transition-colors">
         <div className="flex items-center justify-end gap-1.5">
           <button
             type="button"
@@ -281,7 +291,7 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
 
           <Link
             href={`/books/${book.id}`}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-900 dark:hover:text-emerald-300 bg-white/70 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.12] border border-white/80 dark:border-white/10 shadow-2xs backdrop-blur-md transition-all active:scale-[0.98]"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-900 dark:hover:text-emerald-300 bg-white/70 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.12] border border-white/80 dark:border-white/10 shadow-2xs transition-all active:scale-[0.98]"
             title="View book details"
           >
             <Eye className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 group-hover:text-emerald-700 dark:group-hover:text-emerald-400" />
@@ -291,7 +301,7 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
       </td>
     </tr>
   );
-}
+});
 
 function BookTableSkeleton() {
   return (
@@ -299,7 +309,7 @@ function BookTableSkeleton() {
       <div className="overflow-x-auto max-h-[calc(100vh-320px)] min-h-[380px]">
         <table className="w-full text-left border-collapse text-xs min-w-[760px] lg:min-w-full">
           <thead>
-            <tr className="sticky top-0 z-20 glass-table-th backdrop-blur-2xl">
+            <tr className="sticky top-0 z-20 glass-table-th">
               <th className="py-3 px-3 w-14 text-center">Cover</th>
               <th className="py-3 px-3 min-w-[170px]">Book Title</th>
               <th className="py-3 px-3 whitespace-nowrap">Language</th>
@@ -309,7 +319,7 @@ function BookTableSkeleton() {
               <th className="py-3 px-3 hidden md:table-cell">Publisher</th>
               <th className="py-3 px-3 whitespace-nowrap hidden sm:table-cell">Format</th>
               <th className="py-3 px-3 whitespace-nowrap hidden xl:table-cell">Registered</th>
-              <th className="sticky right-0 z-30 py-3 px-4 text-right w-44 bg-white/95 dark:bg-[#0c121d]/95 backdrop-blur-xl border-l border-slate-200/80 dark:border-white/10 shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.06)] dark:shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.4)]">
+              <th className="sticky right-0 z-30 py-3 px-4 text-right w-44 bg-white dark:bg-[#0c121d] border-l border-slate-200/80 dark:border-white/10 shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.06)] dark:shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.4)]">
                 Actions
               </th>
             </tr>
@@ -345,7 +355,7 @@ function BookTableSkeleton() {
                 <td className="py-3 px-3 hidden xl:table-cell">
                   <div className="h-3 bg-slate-200/50 dark:bg-white/[0.04] rounded-md w-20" />
                 </td>
-                <td className="sticky right-0 z-10 py-3 px-4 text-right w-44 bg-white/95 dark:bg-[#0c121d]/95 backdrop-blur-xl border-l border-slate-200/80 dark:border-white/10 shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.06)] dark:shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.4)]">
+                <td className="sticky right-0 z-10 py-3 px-4 text-right w-44 bg-white dark:bg-[#0c121d] border-l border-slate-200/80 dark:border-white/10 shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.06)] dark:shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.4)]">
                   <div className="h-6 bg-slate-200/60 dark:bg-white/[0.06] rounded-xl w-28 ml-auto" />
                 </td>
               </tr>
@@ -364,7 +374,6 @@ export function BookTable({
   error,
   onRetry,
 }: BookTableProps) {
-  const queryClient = useQueryClient();
   const parentRef = React.useRef<HTMLDivElement>(null);
 
   const isVirtualized = books.length > 25;
@@ -420,7 +429,7 @@ export function BookTable({
       >
         <table className="w-full text-left border-collapse text-xs min-w-[760px] lg:min-w-full">
           <thead>
-            <tr className="sticky top-0 z-20 glass-table-th backdrop-blur-2xl">
+            <tr className="sticky top-0 z-20 glass-table-th">
               <th className="py-3 px-3 w-14 text-center">Cover</th>
               <th className="py-3 px-3 min-w-[170px]">Book Title</th>
               <th className="py-3 px-3 whitespace-nowrap">Language</th>
@@ -430,7 +439,7 @@ export function BookTable({
               <th className="py-3 px-3 hidden md:table-cell">Publisher</th>
               <th className="py-3 px-3 whitespace-nowrap hidden sm:table-cell">Format</th>
               <th className="py-3 px-3 whitespace-nowrap hidden xl:table-cell">Registered</th>
-              <th className="sticky right-0 z-30 py-3 px-4 text-right w-44 bg-white/95 dark:bg-[#0c121d]/95 backdrop-blur-xl border-l border-slate-200/80 dark:border-white/10 shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.06)] dark:shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.4)]">
+              <th className="sticky right-0 z-30 py-3 px-4 text-right w-44 bg-white dark:bg-[#0c121d] border-l border-slate-200/80 dark:border-white/10 shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.06)] dark:shadow-[-6px_0_12px_-4px_rgba(0,0,0,0.4)]">
                 Actions
               </th>
             </tr>
@@ -450,14 +459,8 @@ export function BookTable({
                     <BookTableRow
                       key={book.id}
                       book={book}
+                      index={virtualRow.index}
                       measureRef={rowVirtualizer.measureElement}
-                      onPrefetch={() => {
-                        queryClient.prefetchQuery({
-                          queryKey: [BOOKS_QUERY_KEY, book.id],
-                          queryFn: () => booksApi.getById(book.id),
-                          staleTime: 60 * 1000,
-                        });
-                      }}
                     />
                   );
                 })}
@@ -472,13 +475,6 @@ export function BookTable({
                 <BookTableRow
                   key={book.id}
                   book={book}
-                  onPrefetch={() => {
-                    queryClient.prefetchQuery({
-                      queryKey: [BOOKS_QUERY_KEY, book.id],
-                      queryFn: () => booksApi.getById(book.id),
-                      staleTime: 60 * 1000,
-                    });
-                  }}
                 />
               ))
             )}

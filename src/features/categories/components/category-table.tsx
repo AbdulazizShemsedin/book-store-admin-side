@@ -221,7 +221,7 @@ export function CategoryTable({
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-320px)] min-h-[380px] relative scroll-smooth overscroll-contain">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="sticky top-0 z-10 glass-table-th backdrop-blur-2xl">
+              <tr className="sticky top-0 z-10 glass-table-th">
                 <th className="py-3.5 px-5 font-bold">Category Name</th>
                 <th className="py-3.5 px-4 font-bold w-40 text-center">Depth Level</th>
                 <th className="py-3.5 px-4 font-bold w-48 text-center">Subcategories</th>
