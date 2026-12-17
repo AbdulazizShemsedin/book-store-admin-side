@@ -10,6 +10,8 @@ import {
   UpdateBookRequestBody,
 } from '@/types/api';
 import { uploadBookThumbnail, uploadBookAsset } from '@/lib/upload/multipart-upload';
+import { bookPricing } from './book-prices';
+import { languageTag } from '@/lib/utils/language-tag';
 import { Book } from '@/types/domain';
 import { BookFormData } from '../schemas/book-schema';
 
@@ -22,7 +24,6 @@ export interface ListBooksParams {
   page?: number;
   pageSize?: number;
   search?: string;
-  category?: string;
   status?: string;
   authorId?: string;
   language?: string;
@@ -152,12 +153,14 @@ export const booksApi = {
         authorId: item.author_id || undefined,
         publisher: publisherName,
         publisherId: publisherId,
-        status: item.status || 'Published',
+        status: item.status || 'Unknown',
         hasAudiobook: Boolean(item.has_audio),
-        hasBook: typeof item.has_book === 'boolean' ? item.has_book : true,
+        hasBook: item.has_book,
         format: (item as any).format || ((item as any).assets?.book?.toLowerCase().includes('.pdf') ? 'PDF' : (item as any).assets?.book?.toLowerCase().includes('.epub') ? 'EPUB' : undefined),
         assets: (item as any).assets,
-        language: item.language || 'English',
+        language: item.language,
+        publicationYear: item.publication_year,
+        ...bookPricing(item),
         thumbnail: item.thumbnail || null,
         coverUrl: item.thumbnail || undefined,
         createdAt: item.created_at,
@@ -191,11 +194,11 @@ export const booksApi = {
         authorId: response.author_id || undefined,
         publisher: publisherName,
         publisherId: publisherId,
-        status: response.status || 'Published',
-        pageCount: 0,
+        status: response.status || 'Unknown',
         description: response.description,
-        language: 'English',
-        category: (response.tags && response.tags[0]) || 'General',
+        language: response.language,
+        publicationYear: response.publication_year,
+        category: response.tags?.[0],
         tags: response.tags || [],
         hasAudiobook: Boolean(response.has_audio),
         thumbnail: response.thumbnail,
@@ -204,14 +207,8 @@ export const booksApi = {
           book: response.assets?.book || null,
           audio: response.assets?.audio || null,
         },
-        price: {
-          bookOnly: response.price?.book_only || null,
-          audioOnly: response.price?.audio_only || null,
-          total: response.price?.total || null,
-        },
+        ...bookPricing(response),
         series: response.series ? { id: response.series.id, name: response.series.name } : null,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       };
     } catch {
       const response = await apiClient.get<GetBookResponseBody>(`/api/book/${id}`);
@@ -226,18 +223,17 @@ export const booksApi = {
         authorId: (response as any).author_id || undefined,
         publisher: publisherName,
         publisherId: publisherId,
-        status: 'Published',
-        pageCount: 0,
+        status: response.status || 'Unknown',
+        publicationYear: response.publication_year,
+        hasBook: response.has_book,
+        ...bookPricing(response),
         description: response.description,
-        language: 'English',
-        category: (response.tags && response.tags[0]) || 'General',
+        category: response.tags?.[0],
         tags: response.tags || [],
         hasAudiobook: Boolean(response.has_audio),
         thumbnail: response.thumbnail,
         coverUrl: response.thumbnail || undefined,
         series: response.series ? { id: response.series.id, name: response.series.name } : null,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       };
     }
   },
@@ -277,18 +273,11 @@ export const booksApi = {
    * Step 1: Submits initial book metadata to POST /admin/api/book and returns the assigned bookId.
    */
   async createRecord(data: BookFormData): Promise<{ id: string }> {
-    const langCode =
-      data.language === 'Amharic'
-        ? 'am'
-        : data.language === 'Arabic'
-        ? 'ar'
-        : ['en', 'am', 'ar'].includes(data.language)
-        ? data.language
-        : 'en';
-
     const requestBody: CreateBookRequestBody = {
       name: data.name.trim(),
-      language: langCode,
+      language: languageTag(data.language) || undefined,
+      publication_year: data.publicationYear,
+      discount: data.discount,
       description: data.description?.trim() || undefined,
       author_id: data.authorId || undefined,
       publisher_id: data.publisherId || undefined,
@@ -311,32 +300,7 @@ export const booksApi = {
   async create(
     data: BookFormData & { coverFile?: File; bookFile?: File; audioFile?: File }
   ): Promise<{ id: string }> {
-    const langCode =
-      data.language === 'Amharic'
-        ? 'am'
-        : data.language === 'Arabic'
-        ? 'ar'
-        : ['en', 'am', 'ar'].includes(data.language)
-        ? data.language
-        : 'en';
-
-    const requestBody: CreateBookRequestBody = {
-      name: data.name.trim(),
-      language: langCode,
-      description: data.description?.trim() || undefined,
-      author_id: data.authorId || undefined,
-      publisher_id: data.publisherId || undefined,
-      book_price: data.bookPrice?.trim() || undefined,
-      audio_price: data.audioPrice?.trim() || undefined,
-      total_price: data.totalPrice?.trim() || undefined,
-    };
-
-    const response = await apiClient.post<CreateBookResponseBody>(
-      '/admin/api/book',
-      requestBody
-    );
-
-    const bookId = response.id;
+    const { id: bookId } = await booksApi.createRecord(data);
 
     // Attach thumbnail via documented POST /admin/api/book/{book_id}/thumbnail if coverFile provided
     if (data.coverFile && bookId) {

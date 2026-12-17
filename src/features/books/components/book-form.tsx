@@ -15,7 +15,6 @@ import { uploadBookThumbnail, uploadBookAsset } from '@/lib/upload/multipart-upl
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { AuthorModal } from '@/features/authors/components/author-modal';
@@ -463,24 +462,34 @@ export function BookForm() {
                     />
                   </div>
 
-                  <Controller
-                    name="language"
-                    control={control}
-                    render={({ field }) => (
-                      <Select
-                        label="Master Language"
-                        required
-                        helperText="Primary language applied to written and audiobook editions."
-                        options={[
-                          { label: 'English (en)', value: 'en' },
-                          { label: 'Arabic (ar)', value: 'ar' },
-                          { label: 'Amharic (am)', value: 'am' },
-                        ]}
-                        error={errors.language?.message}
-                        value={field.value}
-                        onChange={(e) => field.onChange(e.target.value)}
-                      />
-                    )}
+                  <Input
+                    label="Master Language"
+                    list="book-languages"
+                    placeholder="en"
+                    helperText="Choose a language or enter a language tag such as om or en-US."
+                    error={errors.language?.message}
+                    {...register('language')}
+                  />
+                  <datalist id="book-languages">
+                    <option value="en">English</option>
+                    <option value="am">Amharic</option>
+                    <option value="ar">Arabic</option>
+                  </datalist>
+                  <Input
+                    label="Publication year"
+                    type="number"
+                    min={1}
+                    max={9999}
+                    error={errors.publicationYear?.message}
+                    {...register('publicationYear')}
+                  />
+                  <Input
+                    label="Discount (%)"
+                    type="number"
+                    min={1}
+                    max={99}
+                    error={errors.discount?.message}
+                    {...register('discount')}
                   />
 
                   <Textarea

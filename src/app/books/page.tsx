@@ -45,7 +45,6 @@ function BooksContent() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('All');
   const [language, setLanguage] = useState('All');
   const [format, setFormat] = useState('All');
   const [statusFilter, setStatusFilter] = useState<'All' | 'public' | 'private'>('All');
@@ -77,7 +76,6 @@ function BooksContent() {
     pageSize,
     search: debouncedSearch,
     status: statusFilter !== 'All' ? statusFilter : undefined,
-    category: category !== 'All' ? category : undefined,
     authorId: authorIdParam || undefined,
     language: language !== 'All' ? language : undefined,
     hasAudio: format === 'Audiobook' ? true : format === 'Text' ? false : undefined,
@@ -203,7 +201,7 @@ function BooksContent() {
 
       {/* Search & Filter Toolbar */}
       <div className="glass-panel p-3.5 rounded-2xl mb-4 relative z-10 shadow-xs space-y-3">
-        {/* Primary Controls Row: Search + Category + Language + Exports */}
+        {/* Primary Controls Row: Search + Language + Exports */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Search Input */}
           <div className="w-full sm:max-w-md relative flex-1">
@@ -239,25 +237,6 @@ function BooksContent() {
 
           {/* Dropdown Filters & Actions */}
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Category Dropdown */}
-            <div className="w-32">
-              <Select
-                size="sm"
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  setPage(1);
-                }}
-                options={[
-                  { label: 'Category: All', value: 'All' },
-                  { label: 'Fiction', value: 'Fiction' },
-                  { label: 'Tafsir', value: 'Tafsir' },
-                  { label: 'History', value: 'History' },
-                  { label: 'Literature', value: 'Literature' },
-                ]}
-              />
-            </div>
-
             {/* Language Filter */}
             <div className="w-32">
               <Select

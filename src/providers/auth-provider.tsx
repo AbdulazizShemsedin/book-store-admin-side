@@ -3,6 +3,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { UserProfile } from '@/types/domain';
 import { authService } from '@/lib/auth/auth-service';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ErrorState } from '@/components/ui/error-state';
 import { useRouter } from 'next/navigation';
 
 interface AuthContextType {
@@ -16,81 +18,61 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
   const router = useRouter();
+  const client = useQueryClient();
+  const [active, setActive] = useState<boolean>();
+  const [busy, setBusy] = useState(false);
+  const profile = useQuery({
+    queryKey: ['admin-profile'],
+    queryFn: ({ signal }) => authService.profile(signal),
+    enabled: active === true,
+    refetchOnWindowFocus: 'always',
+  });
 
   useEffect(() => {
-    const isDemoMode =
-      process.env.NODE_ENV !== 'production' &&
-      (process.env.NEXT_PUBLIC_DEMO_MODE === 'true' ||
-      process.env.NEXT_PUBLIC_USE_MOCK_API === 'true');
-
-    const hasAuth = authService.isAuthenticated();
-
-    if (hasAuth) {
-      const token = authService.getToken();
-      // If we are in live mode and the stored token is a fake demo token, purge it
-      if (!isDemoMode && (token?.includes('demo') || token?.includes('mock'))) {
-        authService.clearLocalSession();
-        setUser(null);
-        setIsAuthenticated(false);
-        setIsLoading(false);
-        return;
-      }
-
-      const storedUser = authService.getUser();
-      if (typeof document !== 'undefined' && !document.cookie.includes('tewba_session_active=')) {
-        const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
-        document.cookie = `tewba_session_active=true; path=/; max-age=86400; SameSite=Lax${isSecure ? '; Secure' : ''}`;
-      }
-      setUser(storedUser);
-      setIsAuthenticated(true);
-    } else if (isDemoMode) {
-      // In demo mode, automatically seed the default demo admin session
-      // so stakeholders immediately land on the working admin portal
-      const demoUser = {
-        id: 'admin',
-        name: 'Admin',
-        role: 'Administrator',
-        email: 'admin@tewba.com',
-      };
-      authService.saveSession('demo-mock-jwt-token-active', null);
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('tewba_user_profile', JSON.stringify(demoUser));
-      }
-      setUser(demoUser);
-      setIsAuthenticated(true);
-    } else {
-      setUser(null);
-      setIsAuthenticated(false);
-    }
-    setIsLoading(false);
+    const marker = document.cookie.split('; ').includes('tewba_session_active=true');
+    setActive(marker);
   }, []);
 
   const signin = async (email: string, pin: string) => {
-    setIsLoading(true);
+    setBusy(true);
     try {
-      const profile = await authService.signin(email, pin);
-      setUser(profile);
-      setIsAuthenticated(true);
+      await client.cancelQueries({ queryKey: ['admin-profile'] });
+      const user = await authService.signin(email, pin);
+      client.clear();
+      client.setQueryData(['admin-profile'], user);
+      setActive(true);
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   };
 
   const signout = async () => {
-    setIsLoading(true);
+    setBusy(true);
+    setActive(false);
     try {
+      await client.cancelQueries();
       await authService.signout();
     } finally {
-      setUser(null);
-      setIsAuthenticated(false);
-      setIsLoading(false);
-      router.push('/login');
+      client.clear();
+      router.replace('/login');
+      setBusy(false);
     }
   };
+
+  if (active && profile.error && !profile.data) {
+    return (
+      <div className="mx-auto max-w-lg py-24 text-center">
+        <ErrorState title="Could not load your profile" message={profile.error.message}
+          onRetry={() => profile.refetch()} />
+        <button className="text-sm underline" onClick={signout}>Sign out</button>
+      </div>
+    );
+  }
+
+  const user = active ? profile.data ?? null : null;
+  const isLoading = busy || active === undefined || (!!active && profile.isPending);
+  const isAuthenticated = !!user;
 
   return (
     <AuthContext.Provider

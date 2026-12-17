@@ -1,3 +1,4 @@
+import { bookPricing } from '@/features/books/api/book-prices';
 import { apiClient } from '@/lib/api/client';
 import {
   ListSeriesResponseBody,
@@ -35,6 +36,18 @@ export interface ListSeriesBooksResult {
 }
 
 export const seriesApi = {
+  async rename(id: string, name: string): Promise<void> {
+    await apiClient.patch(`/admin/api/series/${id}`, { name: name.trim() });
+  },
+
+  async delete(id: string): Promise<void> {
+    await apiClient.delete(`/admin/api/series/${id}`);
+  },
+
+  async updatePosition(seriesId: string, bookId: string, position: number): Promise<void> {
+    await apiClient.patch(`/admin/api/series/${seriesId}/book/${bookId}`, { position });
+  },
+
   /**
    * Retrieves paginated series from GET /admin/api/series.
    * Supports client-side search filtering.
@@ -82,11 +95,21 @@ export const seriesApi = {
   /**
    * Retrieves a single series metadata by ID.
    */
-  async getById(seriesId: string, signal?: AbortSignal): Promise<Series | null> {
-    // Backend doesn't provide GET /admin/api/series/{id}, so we search the series catalog
-    const result = await seriesApi.list({ pageSize: 100 }, signal);
-    const found = result.series.find((s) => s.id === seriesId);
-    return found || null;
+  async getById(seriesId: string, signal?: AbortSignal): Promise<Series> {
+    const result = await apiClient.get<{
+      id: string;
+      name: string;
+      book_count: number;
+      created_at: string;
+      updated_at: string;
+    }>(`/admin/api/series/${seriesId}`, { signal });
+    return {
+      id: result.id,
+      name: result.name,
+      bookCount: result.book_count,
+      createdAt: result.created_at,
+      updatedAt: result.updated_at,
+    };
   },
 
   /**
@@ -130,6 +153,7 @@ export const seriesApi = {
         id: b.id,
         name: b.name,
         position: b.position,
+        ...bookPricing(b),
         author: b.author,
         rating: b.rating,
         thumbnail: b.thumbnail,

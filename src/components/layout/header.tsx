@@ -11,6 +11,7 @@ import {
   List,
 } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
+import { AdminAvatar } from '@/features/admin/admin-avatar';
 import { ThemeToggle } from './theme-toggle';
 import { useAuth } from '@/providers/auth-provider';
 import { useSidebar } from '@/providers/sidebar-provider';
@@ -43,12 +44,11 @@ export function Header() {
   }, []);
 
   const userName = user?.name || (user?.email ? user.email.split('@')[0] : 'Admin');
-  const userEmail = user?.email || 'owner@system.local';
-  const userInitial = userName.charAt(0).toUpperCase();
+  const userEmail = user?.email;
 
   return (
     <header className="h-16 px-6 sm:px-8 bg-white/70 dark:bg-[#090d16]/65 backdrop-blur-2xl border-b border-white/80 dark:border-white/10 flex items-center justify-between sticky top-0 z-30 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_24px_-4px_rgba(0,0,0,0.4)] transition-colors duration-200">
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         {/* Sidebar Collapse Toggle Button */}
         <button
           type="button"
@@ -61,7 +61,7 @@ export function Header() {
         </button>
 
         {/* Search Input with Command Palette Shortcut */}
-        <form onSubmit={handleSearch} className="w-72 sm:w-96 relative">
+        <form onSubmit={handleSearch} className="min-w-0 w-72 sm:w-96 relative">
           <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none">
             <MagnifyingGlass className="w-4 h-4" />
           </div>
@@ -90,16 +90,6 @@ export function Header() {
 
       {/* Right Actions */}
       <div className="flex items-center gap-3">
-        {Boolean(
-          process.env.NEXT_PUBLIC_DEMO_MODE === 'true' ||
-          process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-        ) && (
-          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-[11px] font-medium text-amber-800 dark:text-amber-300 backdrop-blur-sm">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-            <span>Demo Mode</span>
-          </div>
-        )}
-
         {/* Global Primary Action Button */}
         <Link href="/books/new">
           <Button
@@ -127,9 +117,7 @@ export function Header() {
             aria-label="User account menu"
             aria-expanded={isUserMenuOpen}
           >
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#1b4332] to-[#2d6a4f] text-white flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-2xs">
-              <span>{userInitial}</span>
-            </div>
+            {user && <AdminAvatar account={user} />}
 
             <div className="hidden sm:flex flex-col text-left leading-tight">
               <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate max-w-[120px]">
@@ -158,8 +146,15 @@ export function Header() {
                 <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
                   {userEmail}
                 </p>
+                <p className="mt-1 text-xs font-medium capitalize">{user?.role}</p>
               </div>
 
+              <Link href="/profile" className="block rounded-xl px-3 py-2 text-xs font-semibold hover:bg-emerald-500/10">
+                My profile
+              </Link>
+              <Link href="/admins" className="block rounded-xl px-3 py-2 text-xs font-semibold hover:bg-emerald-500/10">
+                Admins &amp; roles
+              </Link>
               <button
                 type="button"
                 onClick={async () => {

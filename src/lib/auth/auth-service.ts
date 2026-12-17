@@ -9,7 +9,6 @@ const SESSION_ACTIVE_KEY = 'tewba_session_active';
 
 /**
  * Authentication service handling login, session persistence, and logout.
- * Supports cookie-based sessions (production backend) and bearer tokens (demo/mock).
  */
 class AuthService {
   /**
@@ -23,57 +22,24 @@ class AuthService {
       { skipAuth: true }
     );
 
-    if (response && response.token) {
-      this.saveSession(response.token, null);
-    }
-
-    const profile: UserProfile = {
-      id: email,
-      name: email.split('@')[0] || 'Admin',
-      role: 'Administrator',
-      email,
-    };
-
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(USER_KEY, JSON.stringify(profile));
-      localStorage.setItem(SESSION_ACTIVE_KEY, 'true');
-    }
-
-    return profile;
-  }
-
-  saveSession(token: string, refreshToken: string | null): void {
-    if (typeof window === 'undefined') return;
-    // Store access token in sessionStorage so it is never permanently retained on disk
-    sessionStorage.setItem(TOKEN_KEY, token);
-    if (refreshToken) {
-      sessionStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-    }
-    if (typeof document !== 'undefined') {
-      const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
-      document.cookie = `${SESSION_ACTIVE_KEY}=true; path=/; max-age=86400; SameSite=Lax${isSecure ? '; Secure' : ''}`;
-    }
-  }
-
-  getToken(): string | null {
-    if (typeof window === 'undefined') return null;
-    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
-  }
-
-  getUser(): UserProfile | null {
-    if (typeof window === 'undefined') return null;
-    const stored = localStorage.getItem(USER_KEY);
-    if (!stored) return null;
+    this.clearLocalSession();
+    if (response?.token) sessionStorage.setItem(TOKEN_KEY, response.token);
     try {
-      return JSON.parse(stored) as UserProfile;
-    } catch {
-      return null;
+      return await this.profile();
+    } catch (error) {
+      this.clearLocalSession();
+      throw error;
     }
   }
 
-  isAuthenticated(): boolean {
-    if (typeof window === 'undefined') return false;
-    return Boolean(this.getUser() || this.getToken());
+  async profile(signal?: AbortSignal): Promise<UserProfile> {
+    const user = await apiClient.get<UserProfile>('/admin/api/profile', { signal, cache: 'no-store' });
+    if (!user?.id || !user.email || !user.role) throw new Error('Unable to load your admin profile.');
+    if (!signal?.aborted) {
+      const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `tewba_session_active=true; path=/; max-age=86400; SameSite=Lax${secure}`;
+    }
+    return user;
   }
 
   /**

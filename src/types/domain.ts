@@ -17,6 +17,9 @@ export interface Author {
 export type BookFormat = 'EPUB' | 'PDF' | 'Audiobook' | 'Print';
 
 export interface Book {
+  publicationYear?: number | null;
+  discount?: number | null;
+  discountedPrice?: Book['price'];
   id: string;
   name: string;
   author?: string;
@@ -54,11 +57,12 @@ export interface Book {
     name: string;
     position?: number;
   } | null;
-  createdAt: string;
-  updatedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Series {
+  bookCount?: number;
   id: string;
   name: string;
   createdAt?: string;
@@ -67,6 +71,9 @@ export interface Series {
 }
 
 export interface SeriesBook {
+  price?: Book['price'];
+  discount?: number | null;
+  discountedPrice?: Book['price'];
   id: string;
   name: string;
   position: number;
@@ -123,47 +130,17 @@ export interface Advertisement {
   };
 }
 
-export interface ReportSummary {
-  booksSold: number;
-  booksSoldGrowthPercent: number;
-  totalIncome: number;
-  totalIncomeGrowthPercent: number;
-  audiobookBooks: number;
-  audiobookSharePercent: number;
-  salesPeriodLabel: string;
-}
-
 export interface DailySalesDataPoint {
   date: string;
-  booksSold: number;
-  audiobooksSold: number;
-  revenue: number;
-}
-
-export interface TopSoldBook {
-  rank: number;
-  title: string;
-  subtitle?: string;
-  soldCount: number;
-  percentOfSales: number;
-}
-
-export interface TopSoldAudiobook {
-  rank: number;
-  title: string;
-  subtitle?: string;
-  soldCount: number;
-  hoursPlayed: number;
+  purchaseRevenue: number;
+  subscriptionRevenue: number;
 }
 
 export interface TransactionRecord {
   id: string; // e.g. TXN-01 or uuid
   title: string;
   category: string;
-  author: string;
-  publisher: string;
-  formats: ('Print' | 'EPUB' | 'Audio')[];
-  unitsSold: number;
+  formats: ('Book' | 'Audio')[];
   income: number;
   date?: string;
   userName?: string;
@@ -171,10 +148,23 @@ export interface TransactionRecord {
   recordType?: 'purchase' | 'subscription';
 }
 
-export interface UserProfile {
+export interface AdminAccount {
   id: string;
-  name: string;
+  name: string | null;
   role: string;
-  email?: string;
-  phone?: string;
+  email: string;
+  avatar: string | null;
+  verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserProfile extends AdminAccount {
+  pending_email: string | null;
+}
+
+export interface AdminRole {
+  name: string;
+  admin_count: number;
+  created_at: string;
 }

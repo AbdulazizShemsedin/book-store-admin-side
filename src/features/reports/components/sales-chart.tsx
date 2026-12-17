@@ -8,6 +8,7 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  Legend,
   CartesianGrid,
 } from 'recharts';
 import { DailySalesDataPoint } from '@/types/domain';
@@ -44,6 +45,7 @@ export function SalesChart({ data }: SalesChartProps) {
             tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }}
             dx={-4}
           />
+          <Legend />
           <Tooltip
             contentStyle={{
               backgroundColor: isDark ? '#0f172a' : '#ffffff',
@@ -54,24 +56,22 @@ export function SalesChart({ data }: SalesChartProps) {
               color: isDark ? '#f8fafc' : '#0f172a',
             }}
           />
-          {/* Books sold - Primary Forest Green / Emerald */}
           <Line
             type="monotone"
-            dataKey="booksSold"
-            name="Books Sold"
+            dataKey="purchaseRevenue"
+            name="Purchases (ETB)"
             stroke={isDark ? '#34d399' : '#1e4634'}
             strokeWidth={2.5}
-            dot={false}
+            dot={data.length === 1}
             activeDot={{ r: 5, fill: isDark ? '#34d399' : '#1e4634' }}
           />
-          {/* Audiobook sold - Amber / Gold */}
           <Line
             type="monotone"
-            dataKey="audiobooksSold"
-            name="Audiobooks Sold"
+            dataKey="subscriptionRevenue"
+            name="Subscriptions (ETB)"
             stroke={isDark ? '#fbbf24' : '#d97706'}
             strokeWidth={2}
-            dot={false}
+            dot={data.length === 1}
             activeDot={{ r: 4, fill: isDark ? '#fbbf24' : '#d97706' }}
           />
         </LineChart>

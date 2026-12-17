@@ -61,13 +61,16 @@ export function useCreateSeries(onSuccessCallback?: (newId: string) => void) {
   });
 }
 
-export function useAddBookToSeries(seriesId: string, onSuccessCallback?: () => void) {
+export function useSaveSeriesBook(seriesId: string, onSuccessCallback: () => void, existingId?: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (data: { bookId: string; position: number }) =>
-      seriesApi.addBook(seriesId, data),
+      existingId
+        ? seriesApi.updatePosition(seriesId, existingId, data.position)
+        : seriesApi.addBook(seriesId, data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [SERIES_QUERY_KEY, 'detail', seriesId] });
       queryClient.invalidateQueries({ queryKey: [SERIES_BOOKS_QUERY_KEY, seriesId] });
       queryClient.invalidateQueries({ queryKey: ['books'] });
       queryClient.invalidateQueries({ queryKey: ['book'] });
@@ -84,6 +87,7 @@ export function useRemoveBookFromSeries(seriesId: string, onSuccessCallback?: ()
   return useMutation({
     mutationFn: (bookId: string) => seriesApi.removeBook(seriesId, bookId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [SERIES_QUERY_KEY, 'detail', seriesId] });
       queryClient.invalidateQueries({ queryKey: [SERIES_BOOKS_QUERY_KEY, seriesId] });
       queryClient.invalidateQueries({ queryKey: ['books'] });
       queryClient.invalidateQueries({ queryKey: ['book'] });

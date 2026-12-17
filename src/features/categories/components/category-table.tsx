@@ -29,6 +29,9 @@ interface CategoryTableProps {
   isError: boolean;
   error?: Error | null;
   onRetry?: () => void;
+  onDelete: (category: Category) => void;
+  onNames: (category: Category) => void;
+  onEdit: (id: string) => void;
   onAddSubcategory?: (parentCategory: Category) => void;
   // Breadcrumb Drill-Down Props
   breadcrumbs: CategoryBreadcrumb[];
@@ -45,6 +48,9 @@ export function CategoryTable({
   isError,
   error,
   onRetry,
+  onDelete,
+  onNames,
+  onEdit,
   onAddSubcategory,
   breadcrumbs,
   currentParent,
@@ -219,7 +225,7 @@ export function CategoryTable({
                 <th className="py-3.5 px-5 font-bold">Category Name</th>
                 <th className="py-3.5 px-4 font-bold w-40 text-center">Depth Level</th>
                 <th className="py-3.5 px-4 font-bold w-48 text-center">Subcategories</th>
-                <th className="py-3.5 px-5 font-bold text-right w-48">Actions</th>
+                <th className="py-3.5 px-5 font-bold text-right w-96">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -287,6 +293,23 @@ export function CategoryTable({
                   {/* Quick Actions */}
                   <td className="py-3.5 px-5 text-right">
                     <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:underline"
+                        aria-label={`Edit ${category.name}`}
+                        onClick={() => onEdit(category.id)}
+                      >
+                        Edit
+                      </button>
+                      <button type="button" onClick={() => onNames(category)}
+                        className="whitespace-nowrap text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:underline">
+                        Localized names
+                      </button>
+                      <button type="button" onClick={() => onDelete(category)}
+                        aria-label={`Delete ${category.name}`}
+                        className="text-xs font-semibold text-red-700 dark:text-red-400 hover:underline">
+                        Delete
+                      </button>
                       {onAddSubcategory && (
                         <button
                           type="button"

@@ -90,6 +90,9 @@ class ApiClient {
         if (response.status === 401 && typeof window !== 'undefined') {
           // Do not kick out if it's the signin attempt itself failing (to show invalid credentials message)
           if (!endpoint.includes('/signin')) {
+            document.cookie = 'tewba_session_active=; path=/; max-age=0; SameSite=Lax';
+            sessionStorage.removeItem('tewba_refresh_token');
+            localStorage.removeItem('tewba_refresh_token');
             sessionStorage.removeItem('tewba_access_token');
             localStorage.removeItem('tewba_access_token');
             localStorage.removeItem('tewba_user_profile');
@@ -141,7 +144,7 @@ class ApiClient {
       // Network failures or unreachable backend
       throw new ApiError(
         0,
-        error instanceof Error ? error.message : 'Network error or backend unreachable'
+        'Could not connect to the service. Please try again.'
       );
     }
   }

@@ -95,12 +95,12 @@ export function AuthorDetailModal({ author, isOpen, onClose, onEdit }: AuthorDet
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs">
               <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-400 font-medium">
                 <GlobeHemisphereWest className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                {author.nationality || 'Yemeni'}
+                {author.nationality || 'Nationality unavailable'}
               </span>
               <span className="text-slate-300 dark:text-slate-700">•</span>
               <Badge variant="default" size="sm" className="bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800">
                 <Books className="w-3 h-3 text-emerald-700 dark:text-emerald-400 mr-1" />
-                {authorBooks.length > 0 ? `${authorBooks.length} Books Recorded` : `${author.worksCount ?? 1} Published Works`}
+                {authorBooks.length > 0 ? `${authorBooks.length} Books Recorded` : author.worksCount !== undefined ? author.worksCount + ' Works' : 'Count unavailable'}
               </Badge>
             </div>
           </div>

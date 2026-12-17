@@ -1,6 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { Modal } from '@/components/ui/modal';
+import { Input } from '@/components/ui/input';
+import { seriesApi } from '../api/series-api';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +24,29 @@ export function SeriesDetailHeader({
   totalBooks = 0,
   onAddBookClick,
 }: SeriesDetailHeaderProps) {
+  const [action, setAction] = useState<'rename' | 'delete'>();
+  const router = useRouter();
+  const client = useQueryClient();
+  const save = useMutation({
+    mutationFn: (name: string) => action === 'delete'
+      ? seriesApi.delete(series.id)
+      : seriesApi.rename(series.id, name),
+    onSuccess: () => {
+      const deleted = action === 'delete';
+      client.invalidateQueries({ queryKey: ['series'], refetchType: deleted ? 'none' : 'active' });
+      client.invalidateQueries({ queryKey: ['books'] });
+      toast.success(deleted ? 'Series deleted.' : 'Series renamed.');
+      setAction(undefined);
+      if (deleted) router.replace('/series');
+    },
+  });
+
+  function close() {
+    if (save.isPending) return;
+    setAction(undefined);
+    save.reset();
+  }
+
   return (
     <div className="space-y-4">
       {/* Breadcrumb / Back button */}
@@ -70,13 +99,31 @@ export function SeriesDetailHeader({
           </div>
         </div>
 
-        <Button
-          onClick={onAddBookClick}
-          leftIcon={<Plus className="w-4 h-4" />}
-          className="bg-[#1e4634] hover:bg-[#153426] text-white self-start sm:self-auto"
-        >
-          Add Volume to Series
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setAction('rename')}>Rename</Button>
+          <Button variant="secondary" className="text-red-600" onClick={() => setAction('delete')}>Delete series</Button>
+          <Button onClick={onAddBookClick} leftIcon={<Plus className="w-4 h-4" />}>Add Volume to Series</Button>
+        </div>
+        <Modal isOpen={!!action} onClose={close} title={action === 'delete' ? 'Delete series?' : 'Rename series'}>
+          <form className="space-y-4" onSubmit={event => {
+            event.preventDefault();
+            save.mutate(String(new FormData(event.currentTarget).get('name') ?? ''));
+          }}>
+            {action === 'delete' ? (
+              <p>Delete “{series.name}” from the series catalog? This action cannot be undone.</p>
+            ) : (
+              <Input label="Series title" name="name" defaultValue={series.name}
+                required maxLength={128} pattern=".*\S.*" />
+            )}
+            {save.error && <p role="alert" className="text-sm text-red-600">{save.error.message}</p>}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={close}>Cancel</Button>
+              <Button type="submit" variant={action === 'delete' ? 'destructive' : 'primary'} isLoading={save.isPending}>
+                {action === 'delete' ? 'Delete series' : 'Save changes'}
+              </Button>
+            </div>
+          </form>
+        </Modal>
       </div>
     </div>
   );

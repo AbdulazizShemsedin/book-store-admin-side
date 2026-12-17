@@ -7,7 +7,7 @@ This document audits every backend capability relevant to the TEWBA Admin applic
 2. Request parameters, body fields, validation constraints, and types
 3. Response fields and metadata
 4. Exact deliberate frontend destination for every single field
-5. Implementation status and mock layer simulation
+5. Implementation status
 
 ---
 
@@ -31,7 +31,7 @@ This document audits every backend capability relevant to the TEWBA Admin applic
   * `phone` & `pin`: Driven by `/login` form (with email/identifier input support).
   * `access_token`: Handled by `src/providers/auth-provider.tsx` and `apiClient`. Injected automatically into the `Authorization: Bearer <token>` header for subsequent calls.
   * `token_type` & `refresh_token`: Managed by session storage/auth state.
-* **Integration Status**: Fully integrated and intercepted by MSW mock.
+* **Integration Status**: Fully integrated.
 
 ---
 
@@ -57,7 +57,7 @@ This document audits every backend capability relevant to the TEWBA Admin applic
   * `total`: Drives total count badge (`{total} Active Authors`), pagination total count, and total page calculation.
   * `page`: Drives active page state in URL query and `<Pagination />` component.
   * `page_size`: Drives page size selector dropdown (10, 20, 50).
-* **Integration Status**: Fully integrated. MSW mock supports stateful pagination, search, and ordering.
+* **Integration Status**: Fully integrated.
 
 ### `POST /admin/api/author`
 * **Operation ID**: `create-author`
@@ -72,7 +72,7 @@ This document audits every backend capability relevant to the TEWBA Admin applic
   * `name`: Controlled by `<Input label="Full Name" />` in `src/features/authors/components/author-modal.tsx`. Validated via Zod (`1..128` chars).
   * `id` & `name` (Response): Handled on mutation success. Invalidates `['authors']` query in TanStack Query, closes modal, and displays toast notification.
   * *PM Field Note*: `nationality` is captured in the UI according to PM requirements, but isolated in domain state because the backend `CreateAuthorRequestBody` currently only supports `name`.
-* **Integration Status**: Fully integrated. MSW validates `1..128` chars, generates UUID, updates state, and returns 201.
+* **Integration Status**: Fully integrated.
 
 ---
 

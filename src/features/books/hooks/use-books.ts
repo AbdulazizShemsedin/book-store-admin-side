@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { booksApi, ListBooksParams } from '../api/books-api';
+import { booksApi, ListBooksParams, ListBooksResult } from '../api/books-api';
 import { BookFormData } from '../schemas/book-schema';
 import { UpdateBookRequestBody } from '@/types/api';
 
@@ -12,7 +12,6 @@ export function useBooks(
   const page = params.page || 1;
   const pageSize = params.pageSize || 10;
   const search = params.search || '';
-  const category = params.category || '';
   const status = params.status || '';
   const authorId = params.authorId || '';
   const language = params.language || '';
@@ -21,11 +20,11 @@ export function useBooks(
   return useQuery({
     queryKey: [
       BOOKS_QUERY_KEY,
-      { page, pageSize, search, category, status, authorId, language, hasAudio },
+      { page, pageSize, search, status, authorId, language, hasAudio },
     ],
     queryFn: ({ signal }) =>
       booksApi.list(
-        { page, pageSize, search, category, status, authorId, language, hasAudio },
+        { page, pageSize, search, status, authorId, language, hasAudio },
         signal
       ),
     placeholderData: (prev) => prev,
@@ -34,9 +33,20 @@ export function useBooks(
 }
 
 export function useBook(id: string) {
+  const client = useQueryClient();
   return useQuery({
     queryKey: [BOOKS_QUERY_KEY, id],
-    queryFn: () => booksApi.getById(id),
+    queryFn: async () => {
+      const book = await booksApi.getById(id);
+      if (book.language) return book;
+      // The admin detail contract can omit the language provided by the catalog.
+      const lists = client.getQueriesData<ListBooksResult>({ queryKey: [BOOKS_QUERY_KEY] });
+      for (const [, list] of lists) {
+        const match = list?.books?.find(item => item.id === id);
+        if (match?.language) return { ...book, language: match.language };
+      }
+      return book;
+    },
     enabled: Boolean(id),
   });
 }

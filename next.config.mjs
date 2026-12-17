@@ -18,10 +18,6 @@ const nextConfig = {
         protocol: 'https',
         hostname: '*.r2.cloudflarestorage.com',
       },
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
-      },
     ],
   },
   async headers() {
@@ -39,7 +35,7 @@ const nextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.tewba.et https://tewba.et https://*.r2.cloudflarestorage.com https://images.unsplash.com; font-src 'self' data:; connect-src 'self' https://*.tewba.et https://tewba.et https://*.r2.cloudflarestorage.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';",
+            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.tewba.et https://tewba.et https://*.r2.cloudflarestorage.com; font-src 'self' data:; connect-src 'self' https://*.tewba.et https://tewba.et https://*.r2.cloudflarestorage.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';",
           },
           {
             key: 'X-XSS-Protection',
