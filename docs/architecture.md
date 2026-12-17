@@ -102,7 +102,7 @@ We apply the simplest suitable state mechanism for each need:
 
 ## 5. API tests
 
-The browser uses the backend in every environment. Vitest runs API fixtures from `tests/api` with a Node-only interceptor.
+The browser uses the backend in every environment. API unit tests run alongside the feature code.
 
 ---
 

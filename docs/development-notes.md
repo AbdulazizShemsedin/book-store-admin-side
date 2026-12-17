@@ -96,4 +96,4 @@ No artificial client-side fallback numbers (e.g. `total || 52`) are used.
 
 ## 8. API tests
 
-Run `npm test` for isolated tests. Test data and Node request handlers live under `tests/api`.
+Run `npm test` for isolated tests alongside the source files.
