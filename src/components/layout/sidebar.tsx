@@ -69,9 +69,9 @@ export function Sidebar() {
     <>
       <aside
         className={cn(
-          'flex-shrink-0 bg-white/70 dark:bg-[#090d16]/65 backdrop-blur-2xl border-r border-white/80 dark:border-white/10 flex flex-col h-screen sticky top-0 select-none z-20',
+          'flex-shrink-0 bg-white/70 dark:bg-[#090d16]/65 border-r border-white/80 dark:border-white/10 flex flex-col h-screen sticky top-0 select-none z-20',
           'shadow-[4px_0_24px_-4px_rgba(0,0,0,0.03)] dark:shadow-[4px_0_30px_-4px_rgba(0,0,0,0.4)]',
-          'transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)] will-change-[width] overflow-hidden',
+          'overflow-hidden',
           isCollapsed ? 'w-[72px]' : 'w-64'
         )}
       >
@@ -82,13 +82,13 @@ export function Sidebar() {
             className="flex items-center gap-3 min-w-0 transition-opacity hover:opacity-90 overflow-hidden"
           >
             {/* Official Logo Mark in Frosted Acrylic Container */}
-            <div className="w-9 h-9 rounded-xl bg-white/90 dark:bg-white/10 border border-white/90 dark:border-white/20 flex items-center justify-center shadow-xs flex-shrink-0 p-1.5 backdrop-blur-md">
+            <div className="w-9 h-9 rounded-xl bg-white/90 dark:bg-white/10 border border-white/90 dark:border-white/20 flex items-center justify-center shadow-xs flex-shrink-0 p-1.5">
               <TewbaLogo variant="mark" size="sm" />
             </div>
 
             <div
               className={cn(
-                'flex flex-col min-w-0 leading-tight transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] whitespace-nowrap overflow-hidden',
+                'flex flex-col min-w-0 leading-tight transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.2,0,0,1)] whitespace-nowrap overflow-hidden',
                 isCollapsed
                   ? 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'
                   : 'opacity-100 max-w-[130px] translate-x-0'
@@ -110,7 +110,7 @@ export function Sidebar() {
             title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             className={cn(
-              'p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-white/60 dark:hover:bg-white/10 rounded-lg transition-all duration-300 flex-shrink-0',
+              'p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-white/60 dark:hover:bg-white/10 rounded-lg transition-[opacity,transform] duration-150 flex-shrink-0',
               isCollapsed
                 ? 'opacity-0 max-w-0 pointer-events-none p-0 overflow-hidden'
                 : 'opacity-100 max-w-7'
@@ -129,7 +129,7 @@ export function Sidebar() {
                 <div
                   className={cn(
                     'px-3 pt-2 pb-1 text-[10px] font-bold text-slate-400/90 dark:text-slate-500 uppercase tracking-widest',
-                    'transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] whitespace-nowrap overflow-hidden',
+                    'transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.2,0,0,1)] whitespace-nowrap overflow-hidden',
                     isCollapsed ? 'opacity-0 max-h-0 py-0 pointer-events-none' : 'opacity-100 max-h-8'
                   )}
                 >
@@ -160,10 +160,10 @@ export function Sidebar() {
                       }}
                       onMouseLeave={() => setHoveredNav(null)}
                       className={cn(
-                        'flex items-center h-10 rounded-xl text-xs transition-all duration-200 group relative px-3',
+                        'flex items-center h-10 rounded-xl text-xs transition-colors duration-150 group relative px-3',
                         isActive
                           ? 'glass-dock-active font-bold'
-                          : 'text-slate-700 dark:text-slate-300 font-medium hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.07] hover:backdrop-blur-md'
+                          : 'text-slate-700 dark:text-slate-300 font-medium hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.07]'
                       )}
                     >
                       <div className="w-5 h-5 flex items-center justify-center flex-shrink-0">
@@ -180,7 +180,7 @@ export function Sidebar() {
 
                       <span
                         className={cn(
-                          'ml-3 whitespace-nowrap overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)]',
+                          'ml-3 whitespace-nowrap overflow-hidden transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.2,0,0,1)]',
                           isCollapsed
                             ? 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'
                             : 'opacity-100 max-w-[150px] translate-x-0'
@@ -202,7 +202,7 @@ export function Sidebar() {
         </nav>
 
         {/* Bottom Dock Expand Toggle Bar (Visible when collapsed) */}
-        <div className="p-2 border-t border-slate-200/50 dark:border-white/10 flex items-center justify-center flex-shrink-0 bg-white/40 dark:bg-white/[0.02] backdrop-blur-md">
+        <div className="p-2 border-t border-slate-200/50 dark:border-white/10 flex items-center justify-center flex-shrink-0 bg-white/40 dark:bg-white/[0.02]">
           <button
             type="button"
             onClick={toggleSidebar}
@@ -226,7 +226,7 @@ export function Sidebar() {
       {hoveredNav && isCollapsed && (
         <div
           role="tooltip"
-          className="fixed z-50 pointer-events-none px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-950 shadow-xl border border-white/20 dark:border-black/20 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 flex items-center gap-2 select-none"
+          className="fixed z-50 pointer-events-none px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-950 shadow-xl border border-white/20 dark:border-black/20 animate-in fade-in zoom-in-95 duration-150 flex items-center gap-2 select-none"
           style={{
             top: `${hoveredNav.top}px`,
             left: '80px',

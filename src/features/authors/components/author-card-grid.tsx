@@ -1,5 +1,7 @@
 'use client';
 
+import { useHoverPrefetch } from '@/lib/hooks/use-hover-prefetch';
+
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -43,9 +45,10 @@ interface AuthorCardItemProps {
 }
 
 function AuthorCardItem({ author, onPrefetch, onEdit, onDelete }: AuthorCardItemProps) {
+  const hover = useHoverPrefetch(onPrefetch);
   return (
     <div
-      onMouseEnter={onPrefetch}
+      {...hover}
       className="glass-panel glass-card-interactive group rounded-3xl p-4 flex flex-col justify-between overflow-hidden relative border border-white/80 dark:border-white/10 hover:border-emerald-600/40 dark:hover:border-emerald-500/40 transition-all duration-200 shadow-2xs hover:shadow-xl hover:-translate-y-0.5"
     >
       <div>
@@ -65,7 +68,7 @@ function AuthorCardItem({ author, onPrefetch, onEdit, onDelete }: AuthorCardItem
                 className="w-14 h-14 rounded-2xl object-cover border-2 border-white/90 dark:border-white/10 shadow-sm group-hover/avatar:scale-105 transition-transform duration-200"
               />
             ) : (
-              <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 flex items-center justify-center font-bold text-sm shadow-2xs group-hover/avatar:scale-105 transition-transform duration-200 backdrop-blur-sm">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 flex items-center justify-center font-bold text-sm shadow-2xs group-hover/avatar:scale-105 transition-transform duration-200">
                 {getInitials(author.name)}
               </div>
             )}
@@ -73,7 +76,7 @@ function AuthorCardItem({ author, onPrefetch, onEdit, onDelete }: AuthorCardItem
 
           <div className="flex flex-col items-end gap-1.5 min-w-0">
             {author.nationality && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/70 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/10 backdrop-blur-sm">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/70 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/10">
                 <GlobeHemisphereWest className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                 <span className="truncate max-w-[90px]">{author.nationality}</span>
               </span>
@@ -130,7 +133,7 @@ function AuthorCardItem({ author, onPrefetch, onEdit, onDelete }: AuthorCardItem
       <div className="mt-3.5 pt-2.5 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between gap-1.5">
         <Link
           href={`/authors/${author.id}`}
-          className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-900 dark:hover:text-emerald-300 bg-white/70 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.12] border border-white/80 dark:border-white/10 shadow-2xs backdrop-blur-md transition-all active:scale-[0.98] flex-1"
+          className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-900 dark:hover:text-emerald-300 bg-white/70 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.12] border border-white/80 dark:border-white/10 shadow-2xs transition-all active:scale-[0.98] flex-1"
         >
           <Eye className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 group-hover:text-emerald-700" />
           <span>Profile</span>
@@ -139,7 +142,7 @@ function AuthorCardItem({ author, onPrefetch, onEdit, onDelete }: AuthorCardItem
         <button
           type="button"
           onClick={() => onEdit(author)}
-          className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 hover:text-white dark:hover:text-white bg-emerald-500/10 hover:bg-emerald-700 dark:hover:bg-emerald-600 border border-emerald-500/25 shadow-2xs backdrop-blur-md transition-all active:scale-[0.98]"
+          className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 hover:text-white dark:hover:text-white bg-emerald-500/10 hover:bg-emerald-700 dark:hover:bg-emerald-600 border border-emerald-500/25 shadow-2xs transition-all active:scale-[0.98]"
         >
           <PencilSimple className="w-3.5 h-3.5" weight="bold" />
           <span>Edit</span>
