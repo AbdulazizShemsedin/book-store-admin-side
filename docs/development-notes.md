@@ -67,20 +67,9 @@ Backend DTOs should not dictate frontend UI component naming:
 
 ---
 
-## 6. Development Mock Layer (MSW 2) & Bootstrap Lifecycle
+## 6. Backend connections
 
-### Network-Level Interception:
-Rather than polluting React components with mock arrays or fake boolean switches, Mock Service Worker (MSW 2) operates at the browser's Service Worker level (`public/mockServiceWorker.js`). From the perspective of the application's React code and network tab, real HTTP requests are being made.
-
-### The Single Switch:
-- Enabled via `NEXT_PUBLIC_USE_MOCK_API=true` in `.env.local`.
-- When set to `false`, requests go directly to `NEXT_PUBLIC_API_BASE_URL`.
-- In production (`process.env.NODE_ENV === 'production'`), MSW is strictly disabled and completely bypassed.
-
-### Asynchronous Readiness Gate:
-Because MSW's Service Worker initializes asynchronously, `src/providers/msw-provider.tsx` prevents React children from mounting until the worker is active. This eliminates initial race-condition network errors when the application first loads.
-
----
+Leave `NEXT_PUBLIC_API_BASE_URL` empty to use the same-origin rewrites to tewba.et. Local and preview apps can change real backend records. Configure a separate backend for development when needed.
 
 ## 7. Server-Side Pagination Mathematics
 
@@ -105,22 +94,6 @@ No artificial client-side fallback numbers (e.g. `total || 52`) are used.
 
 ---
 
-## 8. Development Scenario Triggers
+## 8. API tests
 
-For manual and automated UI testing of edge cases, `mockStore` in `src/mocks/store.ts` supports programmatic scenario switching:
-```typescript
-import { mockStore } from '@/mocks/store';
-
-// Simulate 500 Internal Server Error
-mockStore.setScenario('SERVER_ERROR');
-
-// Simulate 401 Unauthorized
-mockStore.setScenario('UNAUTHORIZED');
-
-// Simulate zero-record empty catalog
-mockStore.setScenario('EMPTY_STATE');
-
-// Reset to default happy path
-mockStore.resetToDefaults();
-```
-This enables verifying loading states, empty states, error banners, and retry buttons without taking down real servers.
+Run `npm test` for isolated tests. Test data and Node request handlers live under `tests/api`.

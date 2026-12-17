@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,8 +8,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { authorSchema, AuthorFormData } from '../schemas/author-schema';
 import { authorsApi } from '../api/authors-api';
 import { useUpdateAuthor, AUTHORS_QUERY_KEY } from '../hooks/use-authors';
-import { useBooks } from '@/features/books/hooks/use-books';
-import { getAuthorSuggestionByBookNames, AuthorSuggestion } from '../utils/author-recovery-map';
 import { NationalityCombobox } from './nationality-combobox';
 import { Modal } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
@@ -22,9 +20,6 @@ import {
   CheckCircle,
   FloppyDisk,
   User,
-  BookOpen,
-  Sparkle,
-  ArrowCounterClockwise,
 } from '@phosphor-icons/react';
 import { ApiError } from '@/lib/api/error-handler';
 
@@ -46,29 +41,10 @@ export function AuthorEditModal({ author, isOpen, onClose }: AuthorEditModalProp
   const queryClient = useQueryClient();
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
-  // Load books catalog to identify which book(s) are linked to this author
-  const { data: booksData } = useBooks({ pageSize: 100 });
-
-  const linkedBooks = useMemo(() => {
-    if (!author || !booksData?.books) return [];
-    const targetName = author.name.trim().toLowerCase();
-    return booksData.books.filter((b) => {
-      if (b.authorId && b.authorId === author.id) return true;
-      if (b.author && b.author.trim().toLowerCase() === targetName) return true;
-      return false;
-    });
-  }, [author, booksData?.books]);
-
-  const authorSuggestion = useMemo(() => {
-    if (!linkedBooks.length) return null;
-    return getAuthorSuggestionByBookNames(linkedBooks.map((b) => b.name));
-  }, [linkedBooks]);
-
   const {
     register,
     handleSubmit,
     reset,
-    setValue,
     control,
     setError,
     formState: { errors },
@@ -76,24 +52,18 @@ export function AuthorEditModal({ author, isOpen, onClose }: AuthorEditModalProp
     resolver: zodResolver(authorSchema),
     defaultValues: {
       name: author?.name || '',
-      nationality: author?.nationality || 'Yemeni',
+      nationality: author?.nationality || '',
       bio: author?.bio || '',
       photoUrl: author?.photoUrl || '',
     },
   });
-
-  const handleApplySuggestion = (sug: AuthorSuggestion) => {
-    setValue('name', sug.name, { shouldValidate: true });
-    setValue('nationality', sug.nationality, { shouldValidate: true });
-    setValue('bio', sug.bio, { shouldValidate: true });
-  };
 
   // Re-sync form when author prop changes
   useEffect(() => {
     if (author) {
       reset({
         name: author.name || '',
-        nationality: author.nationality || 'Yemeni',
+        nationality: author.nationality || '',
         bio: author.bio || '',
         photoUrl: author.photoUrl || '',
       });
@@ -181,30 +151,6 @@ export function AuthorEditModal({ author, isOpen, onClose }: AuthorEditModalProp
         <div className="mb-4 p-3 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-medium border border-emerald-200 flex items-center gap-2">
           <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" weight="fill" />
           <span>{formSuccess}</span>
-        </div>
-      )}
-
-      {/* Historical Relink Suggestion Banner */}
-      {authorSuggestion && linkedBooks.length > 0 && (
-        <div className="mb-4 p-3.5 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/90 dark:border-amber-800/60 rounded-xl flex items-start justify-between gap-3 text-xs shadow-2xs">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-amber-950 dark:text-amber-200">
-              <Sparkle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" weight="fill" />
-              <span>Linked Catalog Book: &quot;{linkedBooks.map((b) => b.name).join(', ')}&quot;</span>
-            </div>
-            <p className="text-amber-800 dark:text-amber-300 text-[11px] leading-relaxed">
-              Original author matched: <strong className="text-amber-950 dark:text-amber-100">{authorSuggestion.name}</strong> ({authorSuggestion.nationality})
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => handleApplySuggestion(authorSuggestion)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-950 dark:text-amber-200 bg-amber-200/80 dark:bg-amber-900/60 hover:bg-amber-300 dark:hover:bg-amber-800/80 border border-amber-300 dark:border-amber-700 rounded-lg transition-colors whitespace-nowrap shadow-2xs flex-shrink-0"
-            title="Auto-fill this author with the verified original details"
-          >
-            <ArrowCounterClockwise className="w-3.5 h-3.5" weight="bold" />
-            <span>Auto-fill Original</span>
-          </button>
         </div>
       )}
 

@@ -29,7 +29,7 @@ Every item in this matrix is classified into strictly one of seven statuses:
 | `/dashboard` Table Col 2 | Author | `b.author` | `author` | `string` | No | Yes | Max 128 | Author | Response | `GET /admin/api/book` | **[1]** | Joined author name. |
 | `/dashboard` Table Col 3 | Publisher | `b.publisher` | `publisher` | `string` | No | Yes | Max 128 | Publisher | Response | `GET /admin/api/book` | **[3]** | Currently missing from `ListBookItem`. |
 | `/dashboard` Table Col 4 | Format | `b.hasAudiobook` | `has_audiobook` | `boolean` | Yes | No | `true/false` | Book | Response | `GET /admin/api/book` | **[3]** | Currently missing from `ListBookItem`. |
-| `/dashboard` Activities | Recent activity | `recentActivities` | `audit_logs` | `array` | No | Yes | — | AuditLog | Response | `GET /admin/api/activity` | **[5]** | Currently client-rendered mock; can connect to future audit trail. |
+| `/dashboard` Activities | Recent activity | `recentActivities` | `audit_logs` | `array` | No | Yes | — | AuditLog | Response | `GET /admin/api/activity` | **[5]** | Requires a backend audit trail. |
 | `/dashboard` Quick Action | Add Book | Link | — | — | — | — | — | Navigation | — | Route: `/books/new#book-form` | **[5]** | UI client routing. |
 | `/dashboard` Quick Action | Add Author | Link | — | — | — | — | — | Navigation | — | Route: `/authors?action=new` | **[5]** | UI client routing. |
 | `/dashboard` Quick Action | Add Publisher | Link | — | — | — | — | — | Navigation | — | Route: `/publishers#publisher-form-card` | **[5]** | UI client routing. |

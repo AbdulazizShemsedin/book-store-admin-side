@@ -145,7 +145,7 @@ export default function PublisherDetailPage() {
                   </h1>
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span>Active</span>
+                    <span>Publisher</span>
                   </span>
                   <Badge variant="default">
                     {publisherBooks.length} {publisherBooks.length === 1 ? 'Title' : 'Titles'}
@@ -341,7 +341,7 @@ export default function PublisherDetailPage() {
 
                         <td className="py-3 px-4 whitespace-nowrap">
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">
-                            {book.status || 'Published'}
+                            {book.status || 'Unknown'}
                           </span>
                         </td>
 

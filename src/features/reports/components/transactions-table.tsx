@@ -1,15 +1,27 @@
 'use client';
 
 import React from 'react';
-import { TransactionRecord } from '@/types/domain';
+import { useQuery } from '@tanstack/react-query';
+import { Pagination } from '@/components/tables/pagination';
+import { ErrorState } from '@/components/ui/error-state';
+import { reportsApi, reportDates } from '../api/reports-api';
 import { Headphones, BookOpen, Sparkle, User, UserMinus } from '@phosphor-icons/react';
 
 interface TransactionsTableProps {
-  transactions: TransactionRecord[];
-  totalRecords: number;
+  dates: ReturnType<typeof reportDates>;
 }
 
-export function TransactionsTable({ transactions, totalRecords }: TransactionsTableProps) {
+export function TransactionsTable({ dates }: TransactionsTableProps) {
+  const [type, setType] = React.useState<'purchase' | 'subscription'>('purchase');
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(10);
+  const { data, error, refetch } = useQuery({
+    queryKey: ['reports', 'records', dates, type, page, pageSize],
+    queryFn: ({ signal }) => reportsApi.transactions(dates, type, page, pageSize, signal),
+  });
+  const transactions = data?.transactions ?? [];
+  const totalRecords = data?.total ?? 0;
+
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
       {/* Header */}
@@ -22,11 +34,17 @@ export function TransactionsTable({ transactions, totalRecords }: TransactionsTa
             Real-time feed of digital book purchases and recurring subscriptions
           </p>
         </div>
-        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-          {totalRecords} Total Records
-        </span>
+        <select aria-label="Transaction type" value={type}
+          className="rounded-lg border p-2 text-sm dark:bg-slate-900"
+          onChange={event => {
+            setType(event.target.value === 'purchase' ? 'purchase' : 'subscription');
+            setPage(1);
+          }}>
+          <option value="purchase">Purchases</option>
+          <option value="subscription">Subscriptions</option>
+        </select>
       </div>
-
+      {error && <ErrorState message={error.message} onRetry={() => refetch()} />}
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
@@ -42,7 +60,7 @@ export function TransactionsTable({ transactions, totalRecords }: TransactionsTa
             {transactions.length === 0 ? (
               <tr>
                 <td colSpan={5} className="py-12 text-center text-slate-400 dark:text-slate-500 text-xs">
-                  No purchase or subscription transactions recorded for this period.
+                  {error ? 'Transactions unavailable' : data ? 'No records for this selection.' : 'Loading transactions…'}
                 </td>
               </tr>
             ) : (
@@ -148,12 +166,15 @@ export function TransactionsTable({ transactions, totalRecords }: TransactionsTa
         </table>
       </div>
 
-      {/* Footer */}
-      <div className="flex items-center justify-between px-6 py-3.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-900/50">
-        <span className="font-medium">
-          Showing {transactions.length} of {totalRecords} recorded transactions
-        </span>
-      </div>
+      {totalRecords > 0 && (
+        <Pagination currentPage={page} pageSize={pageSize} totalItems={totalRecords}
+          onPageChange={setPage} itemLabel="records"
+          onPageSizeChange={size => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
+      )}
     </div>
   );
 }

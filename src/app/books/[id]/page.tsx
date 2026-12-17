@@ -1,5 +1,7 @@
 'use client';
 
+import { BookPricing } from '@/features/books/components/book-pricing';
+
 import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { AdminShell } from '@/components/layout/admin-shell';
@@ -86,6 +88,7 @@ export default function BookDetailsPage() {
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const isPublic = book?.status?.toLowerCase() === 'public' || book?.status?.toLowerCase() === 'published';
 
+  const visibilityKnown = isPublic || book?.status?.toLowerCase() === 'private';
   const handleToggleStatus = async () => {
     if (!book) return;
     const nextStatus = isPublic ? 'private' : 'public';
@@ -277,7 +280,9 @@ export default function BookDetailsPage() {
             </Button>
 
             {/* 1-Click Status Toggle */}
-            {isPublic ? (
+            {!visibilityKnown ? (
+              <span className="text-xs text-slate-500">Visibility unavailable</span>
+            ) : isPublic ? (
               <Button
                 variant="secondary"
                 size="sm"
@@ -404,7 +409,7 @@ export default function BookDetailsPage() {
                 <div className="flex-1 space-y-4">
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/60">
-                      {book.language || 'English'}
+                      {book.language || '—'}
                     </span>
                     <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-2">{book.name}</h2>
                   </div>
@@ -428,12 +433,12 @@ export default function BookDetailsPage() {
                             : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60'
                         )}
                       >
-                        {book.status || 'Active'}
+                        {book.status || 'Unknown'}
                       </span>
                     </div>
                     <div>
                       <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Master Language</span>
-                      <span className="font-semibold text-slate-800 dark:text-slate-200">{book.language || 'English'}</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">{book.language || '—'}</span>
                     </div>
                     <div>
                       <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Digital Book</span>
@@ -458,28 +463,9 @@ export default function BookDetailsPage() {
                       )}
                     </div>
 
-                    {book.price && (book.price.bookOnly || book.price.audioOnly || book.price.total) && (
-                      <div className="col-span-2 sm:col-span-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap gap-5 text-xs">
-                        {book.price.bookOnly && (
-                          <div>
-                            <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Book Price</span>
-                            <span className="font-semibold text-slate-800 dark:text-slate-200">{book.price.bookOnly} ETB</span>
-                          </div>
-                        )}
-                        {book.price.audioOnly && (
-                          <div>
-                            <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Audio Price</span>
-                            <span className="font-semibold text-slate-800 dark:text-slate-200">{book.price.audioOnly} ETB</span>
-                          </div>
-                        )}
-                        {book.price.total && (
-                          <div>
-                            <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Bundle Total</span>
-                            <span className="font-semibold text-emerald-800 dark:text-emerald-400">{book.price.total} ETB</span>
-                          </div>
-                        )}
-                      </div>
-                    )}
+                    <div className="col-span-full">
+                      <BookPricing book={book} />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -907,11 +893,11 @@ export default function BookDetailsPage() {
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/60">
                 <span className="text-slate-500 dark:text-slate-400">Catalog Publication</span>
-                <span className="font-medium text-emerald-800 dark:text-emerald-400">{book.status || 'Active'}</span>
+                <span className="font-medium text-emerald-800 dark:text-emerald-400">{book.status || 'Unknown'}</span>
               </div>
               <div className="flex justify-between py-1.5">
                 <span className="text-slate-500 dark:text-slate-400">Language Standard</span>
-                <span className="font-medium text-slate-800 dark:text-slate-200">{book.language || 'English'}</span>
+                <span className="font-medium text-slate-800 dark:text-slate-200">{book.language || '—'}</span>
               </div>
             </CardContent>
           </Card>

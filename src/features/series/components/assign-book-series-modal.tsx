@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useAllSeries, useAddBookToSeries } from '../hooks/use-series';
+import { useAllSeries } from '../hooks/use-series';
 import { Modal } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';

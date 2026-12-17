@@ -58,8 +58,6 @@ export const publishersApi = {
         id: item.id,
         name,
         monogram: monogram || 'PUB',
-        booksCount: 0,
-        status: 'Active',
       };
     });
 
@@ -93,8 +91,6 @@ export const publishersApi = {
       id: raw.id || id,
       name,
       monogram,
-      booksCount: 0,
-      status: 'Active',
     };
   },
 

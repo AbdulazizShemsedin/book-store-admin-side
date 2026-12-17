@@ -71,7 +71,7 @@ export function AuthorModal({
     resolver: zodResolver(authorSchema),
     defaultValues: {
       name: initialName || '',
-      nationality: 'Yemeni',
+      nationality: '',
       bio: '',
       photoUrl: '',
     },
@@ -82,7 +82,7 @@ export function AuthorModal({
     if (isOpen) {
       reset({
         name: initialName || '',
-        nationality: 'Yemeni',
+        nationality: '',
         bio: '',
         photoUrl: '',
       });

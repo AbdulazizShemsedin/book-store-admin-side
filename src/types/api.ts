@@ -118,6 +118,10 @@ export interface GetPublisherResponseBody {
 
 // BOOKS (/admin/api/book)
 export interface ListBookItem {
+  publication_year?: number | null;
+  price?: PriceStruct;
+  discount?: number | null;
+  discounted_price?: PriceStruct | null;
   id: string; // uuid
   name: string;
   publisher?: string | null;
@@ -142,7 +146,9 @@ export interface ListBookResponseBody {
 
 export interface CreateBookRequestBody {
   name: string;
-  language: string; // 'en' | 'am' | 'ar'
+  language?: string;
+  publication_year?: number;
+  discount?: number;
   description?: string;
   author_id?: string; // uuid
   publisher_id?: string; // uuid
@@ -178,6 +184,10 @@ export interface GetBookAdminResponsePublisher {
 }
 
 export interface GetBookAdminResponseBody {
+  language?: string;
+  publication_year?: number | null;
+  discount?: number | null;
+  discounted_price?: PriceStruct | null;
   id: string;
   name: string;
   author?: string | null;
@@ -199,7 +209,9 @@ export interface GetBookAdminResponseBody {
 export interface UpdateBookRequestBody {
   name?: string;
   description?: string;
-  language?: 'am' | 'ar' | 'en' | string;
+  language?: string;
+  publication_year?: number;
+  discount?: number;
   author_id?: string;
   publisher_id?: string;
   status?: 'private' | 'public';
@@ -214,6 +226,11 @@ export interface GetBookResponseSeries {
 }
 
 export interface GetBookResponseBody {
+  status?: string | null;
+  publication_year?: number | null;
+  discount?: number | null;
+  price?: PriceStruct | null;
+  discounted_price?: PriceStruct | null;
   id: string;
   name: string;
   description: string;
@@ -364,6 +381,9 @@ export interface AddBookToSeriesRequestBody {
 }
 
 export interface ListBookInSeriesAdminResponseItem {
+  price?: PriceStruct;
+  discount?: number | null;
+  discounted_price?: PriceStruct | null;
   id: string; // uuid
   name: string;
   position: number;

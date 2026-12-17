@@ -14,29 +14,22 @@ export const advertisementsApi = {
    * Retrieves advertisements from documented GET /admin/api/advertisement.
    */
   async list(): Promise<Advertisement[]> {
-    try {
-      const response = await apiClient.get<ListAdvertisementResponseBody>('/admin/api/advertisement', {
-        params: { page: 1, page_size: 50 },
-      });
-      const rawAds = response.advertisements || [];
-      return rawAds.map((ad, idx) => {
-        const isExpired = ad.active_until ? new Date(ad.active_until).getTime() < Date.now() : false;
-        return {
-          id: ad.id,
-          message: ad.message,
-          imageUrl:
-            ad.banner ||
-            'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=600&q=80',
-          banner: ad.banner || null,
-          status: isExpired ? 'disabled' : 'active',
-          order: idx + 1,
-          activeUntil: ad.active_until || undefined,
-        };
-      });
-    } catch (err) {
-      console.warn('Backend advertisement list call failed:', err);
-      return [];
-    }
+    const response = await apiClient.get<ListAdvertisementResponseBody>('/admin/api/advertisement', {
+      params: { page: 1, page_size: 50 },
+    });
+    const rawAds = response.advertisements || [];
+    return rawAds.map((ad, idx) => {
+      const isExpired = ad.active_until ? new Date(ad.active_until).getTime() < Date.now() : false;
+      return {
+        id: ad.id,
+        message: ad.message,
+        imageUrl: ad.banner || '',
+        banner: ad.banner || null,
+        status: isExpired ? 'disabled' : 'active',
+        order: idx + 1,
+        activeUntil: ad.active_until || undefined,
+      };
+    });
   },
 
   /**
@@ -100,22 +93,13 @@ export const advertisementsApi = {
   /**
    * Unified helper to create record and upload banner in sequence.
    */
-  async create(data: AdvertisementFormData, bannerFile?: File): Promise<Advertisement> {
+  async create(data: AdvertisementFormData, bannerFile?: File): Promise<CreateAdvertisementResponseBody> {
     const { id } = await this.createRecord(data);
 
     if (bannerFile && id) {
       await this.uploadBanner(id, bannerFile);
     }
 
-    return {
-      id,
-      message: data.message.trim(),
-      imageUrl: '',
-      buttonLabel: data.buttonLabel?.trim() || undefined,
-      activeUntil: data.activeUntil || undefined,
-      status: 'active',
-      order: 1,
-      createdAt: new Date().toISOString(),
-    };
+    return { id };
   },
 };

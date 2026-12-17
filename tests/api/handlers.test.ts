@@ -1,4 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { categoriesApi } from '@/features/categories/api/categories-api';
+import { booksApi } from '@/features/books/api/books-api';
+import { bookFormSchema, updateBookSchema } from '@/features/books/schemas/book-schema';
+import { seriesApi } from '@/features/series/api/series-api';
+import { reportsApi } from '@/features/reports/api/reports-api';
 import { setupServer } from 'msw/node';
 import { handlers } from './handlers';
 import { mockStore } from './store';
@@ -22,6 +28,7 @@ const server = setupServer(...handlers);
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
+  server.resetHandlers();
   mockStore.resetToDefaults();
 });
 afterAll(() => server.close());
@@ -440,5 +447,122 @@ describe('Mock Error Scenarios', () => {
     const data = (await res.json()) as ListAuthorResponseBody;
     expect(data.total).toBe(0);
     expect(data.authors?.length).toBe(0);
+  });
+});
+
+describe('Admin catalog and reporting adapters', () => {
+  it('moves, renames and returns a category to the root', async () => {
+    const first = await categoriesApi.create({ name: 'First' });
+    const second = await categoriesApi.create({ name: 'Second' });
+    await categoriesApi.update(second.id, 'Child', first.id);
+    await categoriesApi.update(second.id, 'Renamed');
+    expect(await categoriesApi.getById(second.id)).toMatchObject({
+      parent_id: first.id, name: 'Renamed',
+    });
+    await categoriesApi.update(second.id, 'Second', null);
+    expect((await categoriesApi.getById(second.id)).parent_id).toBeNull();
+  });
+
+  it('saves a regional language and clears year and discount without changing language', async () => {
+    const data = bookFormSchema.parse({
+      name: 'Test edition', authorId: 'author-1', language: 'om-ET', publicationYear: '2025', discount: '12',
+    });
+    const { id } = await booksApi.createRecord(data);
+    expect(await booksApi.getById(id)).toMatchObject({ language: 'om-ET', publicationYear: 2025, discount: 12 });
+    await booksApi.update(id, { publication_year: 0, discount: 0 });
+    expect(await booksApi.getById(id)).toMatchObject({ language: 'om-ET', publicationYear: null, discount: null });
+    expect(bookFormSchema.safeParse({ ...data, discount: 0 }).success).toBe(false);
+    expect(updateBookSchema.safeParse({ discount: 100 }).success).toBe(false);
+    expect(updateBookSchema.safeParse({ language: 'invalid_tag' }).success).toBe(false);
+  });
+
+  it('renames and deletes a series and updates a position through the membership endpoint', async () => {
+    const requests: unknown[] = [];
+    server.use(
+      http.patch('*/admin/api/series/s1', async ({ request }) => {
+        requests.push(await request.json());
+        return new HttpResponse(null, { status: 200 });
+      }),
+      http.patch('*/admin/api/series/s1/book/b1', async ({ request }) => {
+        requests.push(await request.json());
+        return new HttpResponse(null, { status: 200 });
+      }),
+      http.delete('*/admin/api/series/s1', () => {
+        requests.push('deleted');
+        return new HttpResponse(null, { status: 200 });
+      })
+    );
+    await seriesApi.rename('s1', ' New title ');
+    await seriesApi.updatePosition('s1', 'b1', 128);
+    await seriesApi.delete('s1');
+    expect(requests).toEqual([{ name: 'New title' }, { position: 128 }, 'deleted']);
+  });
+
+  it('gets a series directly by ID and maps its full volume count', async () => {
+    server.use(http.get('*/admin/api/series/s101', () =>
+      HttpResponse.json({ id: 's101', name: 'Series 101', book_count: 76 })
+    ));
+    expect(await seriesApi.getById('s101')).toMatchObject({ id: 's101', bookCount: 76 });
+  });
+
+  it('preserves pricing and year without assuming public visibility on fallback', async () => {
+    server.use(
+      http.get('*/admin/api/book/fallback', () => new HttpResponse(null, { status: 404 })),
+      http.get('*/api/book/fallback', () => HttpResponse.json({
+        id: 'fallback', name: 'Book', publication_year: 1990, discount: 20,
+        price: { total: '100' }, discounted_price: { total: '80' }, has_book: true,
+      }))
+    );
+    expect(await booksApi.getById('fallback')).toMatchObject({
+      publicationYear: 1990, discount: 20, price: { total: '100' }, discountedPrice: { total: '80' },
+      hasBook: true, status: 'Unknown',
+    });
+  });
+
+  it('propagates a rejected category deletion', async () => {
+    server.use(http.delete('*/admin/api/category/in-use', () =>
+      HttpResponse.json({ detail: 'Category in use', status: 409 }, { status: 409 })
+    ));
+    await expect(categoriesApi.delete('in-use')).rejects.toThrow('Category in use');
+  });
+
+  it('requests yearly buckets and bundle rankings by revenue', async () => {
+    const queries: URLSearchParams[] = [];
+    server.use(
+      http.get('*/admin/api/reports/revenue/graph', ({ request }) => {
+        queries.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ points: [{ bucket: '2025-02-01T00:00:00Z', purchase_revenue: '20', subscription_revenue: '10' }] });
+      }),
+      http.get('*/admin/api/reports/top-sellers', ({ request }) => {
+        queries.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ books: null });
+      })
+    );
+    const report = await reportsApi.getReports({ period: '30d', granularity: 'yearly' });
+    expect(report.dailyTrend[0].date).toBe('2025');
+    expect(report.summary.subscriptions.by_plan).toBeInstanceOf(Array);
+    expect(report.summary.purchases.both_revenue).toBeDefined();
+    await reportsApi.topSellers(report.dates, 'both', 'revenue');
+    expect(queries[0].get('granularity')).toBe('yearly');
+    expect(queries[1].get('type')).toBe('both');
+    expect(queries[1].get('sort_by')).toBe('revenue');
+  });
+
+  it('uses the revenue summary independently of transaction pagination', async () => {
+    server.use(http.get('*/admin/api/reports/revenue/summary', () =>
+      HttpResponse.json({
+        total_transactions: 250,
+        total_revenue: '4300.50',
+        purchases: { book_only_count: 110, audio_only_count: 25, both_count: 10 },
+      })
+    ));
+    const result = await reportsApi.getReports({ period: '30d' });
+    expect(result.totalTransactions).toBe(250);
+    expect(result.summary).toMatchObject({ totalIncome: 4300.5, booksSold: 120, audioSold: 35 });
+    const page = await reportsApi.transactions(result.dates, 'purchase', 2, 2);
+    expect(page.transactions[0].id).toBe('purch-03');
+    const audio = await reportsApi.topSellers(result.dates, 'audio_only');
+    expect(audio[0].book_id).toBe('book-02');
+    expect(result.dailyTrend.some(point => point.subscriptionRevenue > 0)).toBe(true);
   });
 });

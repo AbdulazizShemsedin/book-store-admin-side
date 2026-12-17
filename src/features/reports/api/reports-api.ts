@@ -1,255 +1,138 @@
 import { apiClient } from '@/lib/api/client';
-import {
-  ListPurchaseRecordsResponseBody,
-  ListSubscriptionRecordsResponseBody,
-} from '@/types/api';
-import {
-  ReportSummary,
-  DailySalesDataPoint,
-  TopSoldBook,
-  TopSoldAudiobook,
-  TransactionRecord,
-} from '@/types/domain';
+import { ListPurchaseRecordsResponseBody, ListSubscriptionRecordsResponseBody } from '@/types/api';
+import { TransactionRecord } from '@/types/domain';
 
-export interface ReportsData {
-  summary: ReportSummary;
-  dailyTrend: DailySalesDataPoint[];
-  topBooks: TopSoldBook[];
-  topAudiobooks: TopSoldAudiobook[];
-  transactions: TransactionRecord[];
-  totalTransactions: number;
+export type Granularity = 'daily' | 'monthly' | 'yearly';
+export type RankingSort = 'sales' | 'revenue';
+export type PurchaseType = 'book_only' | 'audio_only' | 'both';
+
+export type GetReportsParams = { granularity?: Granularity } & (
+  | { period: 'today' | '7d' | '30d' }
+  | { period: 'custom'; startDate: string; endDate: string });
+
+interface RevenueSummary {
+  total_revenue: string;
+  total_transactions: number;
+  purchases: {
+    book_only_count: number;
+    audio_only_count: number;
+    both_count: number;
+    book_only_revenue: string;
+    audio_only_revenue: string;
+    both_revenue: string;
+    total_revenue: string;
+    total_count: number;
+  };
+  subscriptions: {
+    total_count: number;
+    total_revenue: string;
+    init_count: number;
+    init_revenue: string;
+    renewal_count: number;
+    renewal_revenue: string;
+    by_plan: { plan_id: string; plan_name: string; count: number; revenue: string }[] | null;
+  };
 }
 
-export interface GetReportsParams {
-  period?: 'today' | '7d' | '30d' | 'custom';
-  startDate?: string;
-  endDate?: string;
+interface RevenueGraph {
+  points: {
+    bucket: string;
+    purchase_revenue: string;
+    subscription_revenue: string;
+  }[] | null;
 }
+
+export interface TopSeller {
+  book_id: string;
+  book_name: string;
+  author: string | null;
+  book_only_sales: number;
+  audio_only_sales: number;
+  both_sales: number;
+  total_revenue: string;
+}
+
+export function reportDates(params: GetReportsParams) {
+  const end = params.period === 'custom' ? new Date(params.endDate + 'T00:00:00') : new Date();
+  const start = new Date(end);
+  if (params.period === 'custom') {
+    start.setTime(new Date(params.startDate + 'T00:00:00').getTime());
+  } else {
+    const days = { today: 1, '7d': 7, '30d': 30 }[params.period];
+    start.setDate(start.getDate() - days + 1);
+  }
+  start.setHours(0, 0, 0, 0);
+  end.setHours(23, 59, 59, 999);
+  return { date_start: start.toISOString(), date_end: end.toISOString() };
+}
+
+const base = '/admin/api/reports';
 
 export const reportsApi = {
-  /**
-   * Retrieves and aggregates live sales analytics and transaction feeds
-   * from GET /admin/api/reports/records/purchase and GET /admin/api/reports/records/subscription.
-   */
-  async getReports(params: GetReportsParams | string = '30d'): Promise<ReportsData> {
-    const periodParam = typeof params === 'string' ? params : params.period || '30d';
-    const startDateParam = typeof params === 'object' ? params.startDate : undefined;
-    const endDateParam = typeof params === 'object' ? params.endDate : undefined;
-
-    let apiPeriod: 'day' | 'week' | 'month' | 'year' | undefined = undefined;
-    let date_start: string | undefined = undefined;
-    let date_end: string | undefined = undefined;
-    let salesPeriodLabel = 'Last 30 Days';
-
-    const now = new Date();
-
-    if (periodParam === 'today') {
-      apiPeriod = 'day';
-      salesPeriodLabel = `Today: ${now.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
-    } else if (periodParam === '7d') {
-      apiPeriod = 'week';
-      salesPeriodLabel = 'Last 7 Days';
-    } else if (periodParam === '30d') {
-      apiPeriod = 'month';
-      salesPeriodLabel = 'Last 30 Days';
-    } else if (periodParam === 'custom') {
-      if (startDateParam) date_start = new Date(startDateParam).toISOString();
-      if (endDateParam) {
-        const end = new Date(endDateParam);
-        end.setHours(23, 59, 59, 999);
-        date_end = end.toISOString();
-      }
-      salesPeriodLabel = `Custom Range: ${startDateParam || 'Earliest'} to ${endDateParam || 'Latest'}`;
-    }
-
-    const queryParams: Record<string, string | number | undefined> = {
-      page: 1,
-      page_size: 100,
-    };
-
-    if (apiPeriod) {
-      queryParams.period = apiPeriod;
-    }
-    if (date_start) {
-      queryParams.date_start = date_start;
-    }
-    if (date_end) {
-      queryParams.date_end = date_end;
-    }
-
-    // Concurrent parallel queries for minimal network latency
-    const [purchaseRes, subRes] = await Promise.all([
-      apiClient.get<ListPurchaseRecordsResponseBody>('/admin/api/reports/records/purchase', {
-        params: queryParams,
-      }),
-      apiClient.get<ListSubscriptionRecordsResponseBody>('/admin/api/reports/records/subscription', {
-        params: queryParams,
+  async getReports(params: GetReportsParams, signal?: AbortSignal) {
+    const dates = reportDates(params);
+    const granularity = params.granularity ?? 'daily';
+    const label = new Intl.DateTimeFormat(undefined, granularity === 'yearly'
+      ? { year: 'numeric' }
+      : granularity === 'monthly' ? { month: 'short', year: 'numeric' } : { month: 'short', day: 'numeric' });
+    const [summary, graph] = await Promise.all([
+      apiClient.get<RevenueSummary>(base + '/revenue/summary', { params: dates, signal }),
+      apiClient.get<RevenueGraph>(base + '/revenue/graph', {
+        params: { ...dates, granularity }, signal,
       }),
     ]);
-
-    const rawPurchases = purchaseRes.records || [];
-    const rawSubs = subRes.records || [];
-
-    // Map purchases
-    const purchaseTransactions: TransactionRecord[] = rawPurchases.map((p) => {
-      const priceNum = parseFloat(p.paid_price) || 0;
-      const formatMap: Record<string, ('Print' | 'EPUB' | 'Audio')[]> = {
-        book_only: ['EPUB'],
-        audio_only: ['Audio'],
-        both: ['EPUB', 'Audio'],
-      };
-
-      return {
-        id: p.id,
-        title: p.plan?.name || 'Book Purchase',
-        category: 'Book Sale',
-        author: 'Catalog Author',
-        publisher: 'Tewba Bookstore',
-        formats: formatMap[p.type] || ['EPUB'],
-        unitsSold: 1,
-        income: priceNum,
-        date: p.created_at,
-        userName: p.user?.name || 'Customer',
-        userDeletedAt: p.user?.deleted_at || null,
-        recordType: 'purchase',
-      };
-    });
-
-    // Map subscriptions
-    const subTransactions: TransactionRecord[] = rawSubs.map((s) => {
-      const priceNum = parseFloat(s.paid_price) || 0;
-      return {
-        id: s.id,
-        title: `${s.plan?.name || 'Subscription'} (${s.type === 'renewal' ? 'Renewal' : 'Initial'})`,
-        category: 'Subscription Plan',
-        author: 'Tewba Membership',
-        publisher: 'Subscription Tier',
-        formats: ['EPUB', 'Audio'],
-        unitsSold: 1,
-        income: priceNum,
-        date: s.created_at,
-        userName: s.user?.name || 'Subscriber',
-        userDeletedAt: s.user?.deleted_at || null,
-        recordType: 'subscription',
-      };
-    });
-
-    // Merge and sort chronologically (latest first)
-    const allTransactions = [...purchaseTransactions, ...subTransactions].sort(
-      (a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime()
-    );
-
-    // Compute live KPIs
-    let totalIncome = 0;
-    let booksSold = 0;
-    let audiobookBooks = 0;
-
-    purchaseTransactions.forEach((p) => {
-      totalIncome += p.income;
-      if (p.formats.includes('EPUB')) booksSold += 1;
-      if (p.formats.includes('Audio')) audiobookBooks += 1;
-    });
-
-    subTransactions.forEach((s) => {
-      totalIncome += s.income;
-    });
-
-    // Aggregate dailyTrend for charts
-    const trendMap = new Map<
-      string,
-      { date: string; timestamp: number; booksSold: number; audiobooksSold: number; revenue: number }
-    >();
-
-    allTransactions.forEach((t) => {
-      const dateObj = t.date ? new Date(t.date) : new Date();
-      const dayKey = `${dateObj.getFullYear()}-${dateObj.getMonth() + 1}-${dateObj.getDate()}`;
-      const dayLabel = dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-
-      const existing = trendMap.get(dayKey) || {
-        date: dayLabel,
-        timestamp: dateObj.getTime(),
-        booksSold: 0,
-        audiobooksSold: 0,
-        revenue: 0,
-      };
-
-      existing.revenue += t.income;
-      if (t.formats.includes('EPUB')) existing.booksSold += 1;
-      if (t.formats.includes('Audio')) existing.audiobooksSold += 1;
-      trendMap.set(dayKey, existing);
-    });
-
-    const dailyTrend: DailySalesDataPoint[] = Array.from(trendMap.values())
-      .sort((a, b) => a.timestamp - b.timestamp)
-      .map(({ date, booksSold, audiobooksSold, revenue }) => ({
-        date,
-        booksSold,
-        audiobooksSold,
-        revenue: Math.round(revenue * 100) / 100,
-      }));
-
-    if (dailyTrend.length === 0) {
-      dailyTrend.push({
-        date: now.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-        booksSold: 0,
-        audiobooksSold: 0,
-        revenue: 0,
-      });
-    }
-
-    // Aggregate Top Books ranking from real purchases
-    const bookCountMap = new Map<string, number>();
-    purchaseTransactions.forEach((p) => {
-      bookCountMap.set(p.title, (bookCountMap.get(p.title) || 0) + 1);
-    });
-
-    const topBooks: TopSoldBook[] = Array.from(bookCountMap.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
-      .map(([title, count], idx) => ({
-        rank: idx + 1,
-        title,
-        soldCount: count,
-        percentOfSales: booksSold > 0 ? Math.round((count / booksSold) * 100) : 0,
-      }));
-
-    // Aggregate Top Audiobooks ranking
-    const audioCountMap = new Map<string, number>();
-    purchaseTransactions
-      .filter((p) => p.formats.includes('Audio'))
-      .forEach((p) => {
-        audioCountMap.set(p.title, (audioCountMap.get(p.title) || 0) + 1);
-      });
-
-    const topAudiobooks: TopSoldAudiobook[] = Array.from(audioCountMap.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
-      .map(([title, count], idx) => ({
-        rank: idx + 1,
-        title,
-        soldCount: count,
-        hoursPlayed: count * 4,
-      }));
-
-    const totalSoldUnits = booksSold + audiobookBooks;
-    const audiobookSharePercent =
-      totalSoldUnits > 0 ? Math.round((audiobookBooks / totalSoldUnits) * 1000) / 10 : 0;
-
+    const purchases = summary.purchases;
+    const booksSold = purchases.book_only_count + purchases.both_count;
+    const audioSold = purchases.audio_only_count + purchases.both_count;
+    const units = booksSold + audioSold;
     return {
+      dates,
       summary: {
+        purchases,
+        subscriptions: summary.subscriptions,
+        totalIncome: Number(summary.total_revenue),
         booksSold,
-        booksSoldGrowthPercent: 0,
-        totalIncome: Math.round(totalIncome * 100) / 100,
-        totalIncomeGrowthPercent: 0,
-        audiobookBooks,
-        audiobookSharePercent,
-        salesPeriodLabel,
+        audioSold,
+        audiobookSharePercent: units ? Math.round(1000 * audioSold / units) / 10 : 0,
       },
-      dailyTrend,
-      topBooks,
-      topAudiobooks,
-      transactions: allTransactions,
-      totalTransactions: allTransactions.length,
+      totalTransactions: summary.total_transactions,
+      dailyTrend: (graph.points ?? []).map(point => ({
+        date: label.format(new Date(point.bucket)),
+        purchaseRevenue: Number(point.purchase_revenue),
+        subscriptionRevenue: Number(point.subscription_revenue),
+      })),
     };
+  },
+
+  async topSellers(dates: ReturnType<typeof reportDates>, type: PurchaseType, sort: RankingSort = 'sales', signal?: AbortSignal) {
+    const response = await apiClient.get<{ books: TopSeller[] | null }>(base + '/top-sellers', {
+      params: { ...dates, type, sort_by: sort, page: 1, page_size: 5 },
+      signal,
+    });
+    return response.books ?? [];
+  },
+
+  async transactions(dates: ReturnType<typeof reportDates>, type: 'purchase' | 'subscription',
+    page: number, pageSize: number, signal?: AbortSignal) {
+    const response = await apiClient.get<ListPurchaseRecordsResponseBody | ListSubscriptionRecordsResponseBody>(
+      base + '/records/' + type, { params: { ...dates, page, page_size: pageSize }, signal }
+    );
+    const transactions = (response.records ?? []).map((item): TransactionRecord => {
+      const formats: TransactionRecord['formats'] = [];
+      if (item.type === 'both' || item.type === 'book_only') formats.push('Book');
+      if (item.type === 'both' || item.type === 'audio_only') formats.push('Audio');
+      return {
+        id: item.id,
+        title: item.plan?.name || '—',
+        category: type === 'purchase' ? 'Book sale' : item.type === 'renewal' ? 'Renewal' : 'New subscription',
+        formats,
+        income: Number(item.paid_price),
+        date: item.created_at,
+        userName: item.user?.name,
+        userDeletedAt: item.user?.deleted_at,
+        recordType: type,
+      };
+    });
+    return { transactions, total: response.total };
   },
 };

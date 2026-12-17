@@ -1,5 +1,7 @@
 'use client';
 
+import { BookPricing } from '@/features/books/components/book-pricing';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -137,6 +139,7 @@ export function SeriesBooksTable({
                           <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
                             {book.id}
                           </span>
+                          <BookPricing book={book} />
                         </div>
                       </div>
                     </td>

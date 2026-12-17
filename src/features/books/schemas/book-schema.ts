@@ -1,5 +1,16 @@
 import { z } from 'zod';
 
+import { languageTag } from '@/lib/utils/language-tag';
+
+const language = z.string().trim().refine(value => !value || !!languageTag(value), {
+  message: 'Enter a language tag such as am, en-US or om.',
+});
+
+function optionalInteger(min: number, max: number) {
+  return z.preprocess(value => value === '' ? undefined : value,
+    z.coerce.number().int().min(min).max(max).optional());
+}
+
 export const bookFormSchema = z.object({
   name: z
     .string()
@@ -26,7 +37,9 @@ export const bookFormSchema = z.object({
     .string()
     .max(1024, 'Description must be at most 1024 characters')
     .optional(),
-  language: z.string().min(1, 'Master language is required'),
+  language: language.default('en'),
+  publicationYear: optionalInteger(1, 9999),
+  discount: optionalInteger(1, 99),
   // Pricing fields documented in OpenAPI CreateBookRequestBody
   bookPrice: z.string().optional(),
   audioPrice: z.string().optional(),
@@ -50,7 +63,9 @@ export const updateBookSchema = z.object({
     .min(1, 'Book title is required')
     .max(128, 'Book title must be at most 128 characters')
     .optional(),
-  language: z.enum(['en', 'am', 'ar']),
+  language: language.optional(),
+  publicationYear: optionalInteger(0, 9999),
+  discount: optionalInteger(0, 99),
   authorId: z.string().optional(),
   publisherId: z.string().optional(),
   description: z

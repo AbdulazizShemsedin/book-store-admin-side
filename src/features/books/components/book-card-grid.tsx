@@ -1,5 +1,7 @@
 'use client';
 
+import { BookPricing } from '@/features/books/components/book-pricing';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -51,6 +53,7 @@ function BookCardItem({ book, onPrefetch }: BookCardItemProps) {
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const isPublic =
     book.status?.toLowerCase() === 'public' || book.status?.toLowerCase() === 'published';
+  const visibilityKnown = isPublic || book.status?.toLowerCase() === 'private';
 
   const handleToggleStatus = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -116,7 +119,7 @@ function BookCardItem({ book, onPrefetch }: BookCardItemProps) {
           <div className="absolute top-1.5 inset-x-1.5 flex items-center justify-between pointer-events-none z-10">
             {/* Format Pills */}
             <div className="flex items-center gap-1">
-              {(book.hasBook !== false || book.assets?.book) && (
+              {(book.hasBook || book.assets?.book) && (
                 <span
                   className={cn(
                     'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold backdrop-blur-md shadow-xs border',
@@ -145,7 +148,7 @@ function BookCardItem({ book, onPrefetch }: BookCardItemProps) {
             </div>
 
             {/* Publication Status Pill */}
-            {isPublic ? (
+            {!visibilityKnown ? <span className="text-xs text-slate-500">Unknown</span> : isPublic ? (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-600/90 text-white border border-emerald-400/40 backdrop-blur-md shadow-xs">
                 <span className="w-1 h-1 rounded-full bg-white animate-pulse" />
                 <span>Public</span>
@@ -175,6 +178,7 @@ function BookCardItem({ book, onPrefetch }: BookCardItemProps) {
           >
             {book.name}
           </Link>
+          <BookPricing book={book} />
 
           {/* Author Name */}
           <div className="flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-400">
@@ -205,14 +209,14 @@ function BookCardItem({ book, onPrefetch }: BookCardItemProps) {
         <button
           type="button"
           onClick={handleToggleStatus}
-          disabled={isUpdatingStatus}
+          disabled={!visibilityKnown || isUpdatingStatus}
           className={cn(
             'inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold transition-all active:scale-[0.98] flex-1',
             isPublic
               ? 'text-amber-700 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20'
               : 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20'
           )}
-          title={isPublic ? 'Make Private' : 'Publish to Storefront'}
+          title={!visibilityKnown ? 'Visibility unavailable' : isPublic ? 'Make Private' : 'Publish to Storefront'}
         >
           {isUpdatingStatus ? (
             <Spinner size="sm" />

@@ -50,7 +50,6 @@ export const authorsApi = {
       name: raw.string || 'Unknown Author',
       nationality: raw.nationality || undefined,
       worksCount: typeof raw.works_count === 'number' ? raw.works_count : undefined,
-      status: 'active',
       bio: raw.description || raw.bio || undefined,
       photoUrl: raw.avatar || raw.photo_url || undefined,
     }));
@@ -74,7 +73,6 @@ export const authorsApi = {
       nationality: raw.nationality || undefined,
       bio: raw.description || undefined,
       photoUrl: raw.avatar || undefined,
-      status: 'active',
     };
   },
 

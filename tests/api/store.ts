@@ -10,6 +10,8 @@ import {
   ListBookResponseBody,
   GetBookResponseBody,
   CreateBookResponseBody,
+  CreateBookRequestBody,
+  UpdateBookRequestBody,
   ListCategoryResponseItem,
   ListCategoryResponseBody,
   ListCategoryAdminResponseBody,
@@ -39,6 +41,19 @@ export type ErrorScenario = 'NONE' | 'SERVER_ERROR' | 'UNAUTHORIZED' | 'VALIDATI
 class MockStore {
   private authors: ListAuthorItem[] = [];
   private books: StoredMockBook[] = [];
+  private localizedNames: Record<string, Record<string, string>> = {};
+
+  getNames(key: string) {
+    return Object.entries(this.localizedNames[key] ?? {}).map(([language, name]) => ({ language, name }));
+  }
+
+  setName(key: string, language: string, name?: string) {
+    const names = this.localizedNames[key] ??= {};
+    if (name === undefined) delete names[language];
+    else names[language] = name;
+    this.saveToStorage();
+  }
+
   private categories: ListCategoryResponseItem[] = [];
   private publishers: ListPublisherResponseItem[] = [];
   private tags: MockTag[] = [];
@@ -131,6 +146,7 @@ class MockStore {
       const stored = localStorage.getItem('tewba_mock_db');
       if (stored) {
         const parsed = JSON.parse(stored);
+        this.localizedNames = parsed.localizedNames ?? {};
         if (Array.isArray(parsed.authors) && parsed.authors.length > 0) this.authors = parsed.authors;
         if (Array.isArray(parsed.books) && parsed.books.length > 0) this.books = parsed.books;
         if (Array.isArray(parsed.categories) && parsed.categories.length > 0) this.categories = parsed.categories;
@@ -148,6 +164,7 @@ class MockStore {
       localStorage.setItem(
         'tewba_mock_db',
         JSON.stringify({
+          localizedNames: this.localizedNames,
           authors: this.authors,
           books: this.books,
           categories: this.categories,
@@ -161,6 +178,7 @@ class MockStore {
   }
 
   resetToDefaults() {
+    this.localizedNames = {};
     this.authors = JSON.parse(JSON.stringify(initialMockAuthors));
     this.books = JSON.parse(JSON.stringify(initialMockBooks));
     this.categories = JSON.parse(JSON.stringify(initialMockCategories));
@@ -195,7 +213,8 @@ class MockStore {
     let list = [...this.authors];
     if (params.search?.trim()) {
       const q = params.search.trim().toLowerCase();
-      list = list.filter((a) => a.string.toLowerCase().includes(q));
+      list = list.filter(a => a.string.toLowerCase().includes(q) ||
+        this.getNames('author/' + a.id).some(row => row.name.toLowerCase().includes(q)));
     }
 
     const total = list.length;
@@ -328,6 +347,8 @@ class MockStore {
       has_audio: b.has_audio,
       has_book: b.has_book ?? true,
       language: b.language || 'en',
+      publication_year: b.publication_year,
+      discount: b.discount,
       thumbnail: b.thumbnail || null,
       publisher: (b as any).publisher || null,
     }));
@@ -359,12 +380,21 @@ class MockStore {
     };
   }
 
-  createBook(payload: {
-    name: string;
-    description?: string;
-    author_id?: string;
-    thumbnail_id?: string;
-  }): CreateBookResponseBody {
+  bookMetadata(id: string) {
+    const book = this.books.find(item => item.id === id);
+    return { language: book?.language, publication_year: book?.publication_year, discount: book?.discount };
+  }
+
+  updateBookMetadata(id: string, data: UpdateBookRequestBody) {
+    const book = this.books.find(item => item.id === id);
+    if (!book) return;
+    if (data.language) book.language = data.language;
+    if (data.publication_year !== undefined) book.publication_year = data.publication_year || null;
+    if (data.discount !== undefined) book.discount = data.discount || null;
+    this.saveToStorage();
+  }
+
+  createBook(payload: CreateBookRequestBody): CreateBookResponseBody {
     const trimmedName = payload.name?.trim();
     if (!trimmedName || trimmedName.length > 128) {
       throw new Error('Book name is required and cannot exceed 128 characters.');
@@ -387,7 +417,9 @@ class MockStore {
       thumbnail_id: payload.thumbnail_id,
       thumbnail: null,
       publisher: null,
-      language: 'en',
+      language: payload.language || 'en',
+      publication_year: payload.publication_year,
+      discount: payload.discount,
       description: payload.description || '',
       status: 'Published',
       has_audio: false,
@@ -503,7 +535,11 @@ class MockStore {
     return { id };
   }
 
-  updateCategory(id: string, name: string): { id: string; name: string } {
+  getCategory(id: string) {
+    return this.categories.find(category => category.id === id);
+  }
+
+  updateCategory(id: string, name: string, parentId?: string | null): { id: string; name: string } {
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > 128) {
       throw new Error('Category name must be between 1 and 128 characters.');
@@ -514,6 +550,7 @@ class MockStore {
       throw new Error('Category not found.');
     }
 
+    if (parentId !== undefined) category.parent_id = parentId;
     category.name = trimmed;
     this.saveToStorage();
     return { id, name: trimmed };
@@ -627,7 +664,7 @@ class MockStore {
   // ADMIN CATEGORIES
   // ==========================================
 
-  getCategoriesAdmin(params: { page?: number; pageSize?: number; parentId?: string }): ListCategoryAdminResponseBody {
+  getCategoriesAdmin(params: { search?: string; page?: number; pageSize?: number; parentId?: string }): ListCategoryAdminResponseBody {
     if (this.activeScenario === 'EMPTY_STATE') {
       return {
         categories: [],
@@ -638,6 +675,9 @@ class MockStore {
     }
 
     let list = [...this.categories];
+    const search = params.search?.trim().toLowerCase();
+    if (search) list = list.filter(category => category.name.toLowerCase().includes(search) ||
+      this.getNames('category/' + category.id).some(row => row.name.toLowerCase().includes(search)));
     if (params.parentId) {
       list = list.filter((c) => c.parent_id === params.parentId);
     } else {

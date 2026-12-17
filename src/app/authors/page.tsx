@@ -75,7 +75,7 @@ export default function AuthorsPage() {
         name: a.name,
         nationality: a.nationality || '',
         bio: a.bio || '',
-        worksCount: a.worksCount ?? 0,
+        worksCount: a.worksCount ?? '',
       })),
       `tewba-authors-${new Date().toISOString().split('T')[0]}`
     );
@@ -99,7 +99,7 @@ export default function AuthorsPage() {
         title="Author Directory"
         badge={
           <Badge variant="primary" size="md">
-            {total} Active Authors
+            {total} Authors
           </Badge>
         }
         actions={

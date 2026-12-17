@@ -9,6 +9,8 @@ export interface StoredMockBook {
   thumbnail?: string | null;
   publisher?: string | null;
   language?: string;
+  publication_year?: number | null;
+  discount?: number | null;
   status: string;
   description: string;
   has_audio: boolean;

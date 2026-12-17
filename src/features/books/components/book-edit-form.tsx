@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { languageTag } from '@/lib/utils/language-tag';
 import { useRouter } from 'next/navigation';
 import { updateBookSchema, UpdateBookFormData } from '../schemas/book-schema';
 import { booksApi } from '../api/books-api';
@@ -75,15 +77,12 @@ export function BookEditForm({ book, onSuccess }: BookEditFormProps) {
     publishers.find((p) => p.name.toLowerCase() === (book.publisher || '').toLowerCase())?.id ||
     '';
 
-  const initialLang =
-    book.language?.toLowerCase() === 'amharic' || book.language === 'am'
-      ? 'am'
-      : book.language?.toLowerCase() === 'arabic' || book.language === 'ar'
-      ? 'ar'
-      : 'en';
+  const client = useQueryClient();
+  const initialLang = languageTag(book.language || '');
 
-  const initialStatus =
-    book.status?.toLowerCase() === 'private' ? 'private' : 'public';
+  const visibility = book.status?.toLowerCase();
+  const initialStatus = visibility === 'private' ? 'private'
+    : visibility === 'public' || visibility === 'published' ? 'public' : undefined;
 
   // Form error & success states
   const [formError, setFormError] = useState<string | null>(null);
@@ -119,12 +118,14 @@ export function BookEditForm({ book, onSuccess }: BookEditFormProps) {
     control,
     reset,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, dirtyFields },
   } = useForm<UpdateBookFormData>({
     resolver: zodResolver(updateBookSchema),
     defaultValues: {
       name: book.name || '',
       language: initialLang,
+      publicationYear: book.publicationYear ?? undefined,
+      discount: book.discount ?? undefined,
       authorId: initialAuthorId,
       publisherId: initialPublisherId,
       description: book.description || '',
@@ -166,6 +167,8 @@ export function BookEditForm({ book, onSuccess }: BookEditFormProps) {
     reset({
       name: book.name || '',
       language: initialLang,
+      publicationYear: book.publicationYear ?? undefined,
+      discount: book.discount ?? undefined,
       authorId: initialAuthorId,
       publisherId: initialPublisherId,
       description: book.description || '',
@@ -173,7 +176,7 @@ export function BookEditForm({ book, onSuccess }: BookEditFormProps) {
       bookPrice: book.price?.bookOnly || '',
       audioPrice: book.price?.audioOnly || '',
       totalPrice: book.price?.total || '',
-    });
+    }, { keepDirtyValues: true });
   }, [book, authors, publishers, reset, initialAuthorId, initialPublisherId, initialLang, initialStatus]);
 
   // Abort Controllers for in-flight file uploads
@@ -321,17 +324,30 @@ export function BookEditForm({ book, onSuccess }: BookEditFormProps) {
     try {
       const payload: UpdateBookRequestBody = {
         name: data.name?.trim() || undefined,
-        language: data.language,
+        language: dirtyFields.language && data.language ? languageTag(data.language) : undefined,
+        publication_year: dirtyFields.publicationYear ? data.publicationYear ?? 0 : undefined,
+        discount: dirtyFields.discount ? data.discount ?? 0 : undefined,
         author_id: data.authorId || undefined,
         publisher_id: data.publisherId || undefined,
         description: data.description?.trim() || undefined,
-        status: data.status,
+        status: initialStatus && dirtyFields.status ? data.status : undefined,
         book_price: data.bookPrice?.trim() || undefined,
         audio_price: data.audioPrice?.trim() || undefined,
         total_price: data.totalPrice?.trim() || undefined,
       };
 
       await booksApi.update(book.id, payload);
+      if (payload.language) {
+        client.setQueriesData<import('../api/books-api').ListBooksResult>(
+          { queryKey: ['books'], predicate: query => typeof query.queryKey[1] === 'object' },
+          list => list && ({
+            ...list,
+            books: list.books.map(item => item.id === book.id ? { ...item, language: payload.language } : item),
+          })
+        );
+      }
+      client.invalidateQueries({ queryKey: ['books'] });
+      client.invalidateQueries({ queryKey: ['series-books'] });
       setFormSuccess('Book metadata updated successfully!');
       if (onSuccess) {
         onSuccess();
@@ -387,26 +403,37 @@ export function BookEditForm({ book, onSuccess }: BookEditFormProps) {
               />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Controller
-                  name="language"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      label="Master Language"
-                      required
-                      options={[
-                        { value: 'en', label: 'English' },
-                        { value: 'am', label: 'Amharic (አማርኛ)' },
-                        { value: 'ar', label: 'Arabic (العربية)' },
-                      ]}
-                      value={field.value}
-                      onChange={field.onChange}
-                      error={errors.language?.message}
-                    />
-                  )}
+                <Input
+                  label="Master Language"
+                  list="book-languages"
+                  placeholder="Keep current language"
+                  helperText="Choose a language or enter a language tag such as om or en-US."
+                  error={errors.language?.message}
+                  {...register('language')}
+                />
+                <datalist id="book-languages">
+                  <option value="en">English</option>
+                  <option value="am">Amharic</option>
+                  <option value="ar">Arabic</option>
+                </datalist>
+                <Input
+                  label="Publication year"
+                  type="number"
+                  min={0}
+                  max={9999}
+                  error={errors.publicationYear?.message}
+                  {...register('publicationYear')}
+                />
+                <Input
+                  label="Discount (%)"
+                  type="number"
+                  min={0}
+                  max={99}
+                  error={errors.discount?.message}
+                  {...register('discount')}
                 />
 
-                <Controller
+                {initialStatus ? <Controller
                   name="status"
                   control={control}
                   render={({ field }) => (
@@ -422,7 +449,7 @@ export function BookEditForm({ book, onSuccess }: BookEditFormProps) {
                       error={errors.status?.message}
                     />
                   )}
-                />
+                /> : <p className="text-sm text-slate-500">Publication status unavailable</p>}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

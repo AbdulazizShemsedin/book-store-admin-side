@@ -90,8 +90,16 @@ export const categoriesApi = {
    * Helper to load subcategories for a given parent category ID.
    */
   async getSubcategories(parentId: string): Promise<Category[]> {
-    const res = await this.list({ parentId, page: 1, pageSize: 100 });
-    return res.categories;
+    return this.listLevel(parentId);
+  },
+
+  async listLevel(parentId?: string): Promise<Category[]> {
+    const categories: Category[] = [];
+    for (let page = 1; ; page++) {
+      const result = await this.list({ parentId, page, pageSize: 100 });
+      categories.push(...result.categories);
+      if (!result.categories.length || categories.length >= result.total) return categories;
+    }
   },
 
   /**
@@ -99,11 +107,11 @@ export const categoriesApi = {
    * to construct the complete multi-level taxonomy tree.
    */
   async getAllCategories(): Promise<Category[]> {
-    const rootsRes = await this.list({ page: 1, pageSize: 100 });
-    const allCategories: Category[] = [...rootsRes.categories];
-    const visited = new Set<string>(rootsRes.categories.map((c) => c.id));
+    const roots = await this.listLevel();
+    const allCategories: Category[] = [...roots];
+    const visited = new Set<string>(roots.map((c) => c.id));
 
-    let currentLevel = rootsRes.categories;
+    let currentLevel = roots;
     let depth = 1;
 
     while (currentLevel.length > 0 && depth < 5) {
@@ -147,27 +155,23 @@ export const categoriesApi = {
     return { id: response?.id || '' };
   },
 
-  /**
-   * Category update is documented as missing from backend contract (BLOCKER-05).
-   */
-  async update(id: string, name: string): Promise<{ id: string; name: string }> {
-    try {
-      return await apiClient.put<{ id: string; name: string }>(`/admin/api/category/${id}`, {
-        name: name.trim(),
-      });
-    } catch {
-      throw new Error('Category updating is not yet supported by the backend API contract.');
-    }
+  getById(id: string, signal?: AbortSignal) {
+    return apiClient.get<{
+      name: string;
+      parent_id: string | null;
+      parent_name: string | null;
+    }>('/admin/api/category/' + id, { signal });
   },
 
-  /**
-   * Category deletion is documented as missing from backend contract (BLOCKER-05).
-   */
+  async update(id: string, name: string, parentId?: string | null): Promise<void> {
+    await apiClient.patch('/admin/api/category/' + id, {
+      name: name.trim(),
+      parent_id: parentId ?? undefined,
+      clear_parent: parentId === null || undefined,
+    });
+  },
+
   async delete(id: string): Promise<void> {
-    try {
-      await apiClient.delete(`/admin/api/category/${id}`);
-    } catch {
-      throw new Error('Category deletion is not yet supported by the backend API contract.');
-    }
+    await apiClient.delete('/admin/api/category/' + id);
   },
 };

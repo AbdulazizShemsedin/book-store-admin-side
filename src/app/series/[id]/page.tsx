@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { AdminShell } from '@/components/layout/admin-shell';
-import { PageHeader } from '@/components/layout/page-header';
+import { Pagination } from '@/components/tables/pagination';
+import { ErrorState } from '@/components/ui/error-state';
 import { SeriesDetailHeader } from '@/features/series/components/series-detail-header';
 import { SeriesBooksTable } from '@/features/series/components/series-books-table';
 import { AddBookToSeriesModal } from '@/features/series/components/add-book-to-series-modal';
@@ -18,6 +19,8 @@ export default function SeriesDetailPage() {
   const router = useRouter();
   const seriesId = params?.id as string;
 
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedBookForEdit, setSelectedBookForEdit] = useState<SeriesBook | null>(null);
 
@@ -31,14 +34,20 @@ export default function SeriesDetailPage() {
     data: booksData,
     isLoading: isLoadingBooks,
     isError: isBooksError,
-  } = useSeriesBooks(seriesId);
+    error: booksError,
+    refetch,
+  } = useSeriesBooks(seriesId, { page, pageSize });
 
   const books = booksData?.books || [];
-  const totalBooks = books.length;
+  const totalBooks = series?.bookCount ?? booksData?.total ?? books.length;
+
+  React.useEffect(() => {
+    if (booksData && page > 1 && books.length === 0) setPage(page - 1);
+  }, [booksData, books.length, page]);
 
   // Next suggested position for a new volume
   const maxPosition = books.length > 0 ? Math.max(...books.map((b) => b.position)) : 0;
-  const nextSuggestedPosition = Math.min(maxPosition + 1, 128);
+  const nextSuggestedPosition = Math.min(Math.max(totalBooks, maxPosition) + 1, 128);
 
   if (isLoadingSeries) {
     return (
@@ -95,13 +104,26 @@ export default function SeriesDetailPage() {
             </span>
           </div>
 
-          <SeriesBooksTable
-            seriesId={seriesId}
-            books={books}
-            isLoading={isLoadingBooks}
-            onEditPosition={(book) => setSelectedBookForEdit(book)}
-            onAddBookClick={() => setIsAddModalOpen(true)}
-          />
+          {isBooksError ? (
+            <ErrorState message={booksError.message} onRetry={() => refetch()} />
+          ) : (
+            <SeriesBooksTable
+              seriesId={seriesId}
+              books={books}
+              isLoading={isLoadingBooks}
+              onEditPosition={(book) => setSelectedBookForEdit(book)}
+              onAddBookClick={() => setIsAddModalOpen(true)}
+            />
+          )}
+          {booksData && booksData.total > pageSize && (
+            <Pagination currentPage={page} pageSize={pageSize} totalItems={booksData.total}
+              onPageChange={setPage} itemLabel="volumes"
+              onPageSizeChange={size => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
+          )}
         </div>
       </div>
 

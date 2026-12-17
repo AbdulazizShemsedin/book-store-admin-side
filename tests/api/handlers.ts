@@ -1,3 +1,4 @@
+import { createAdminHandlers } from './admin-handlers';
 import { http, HttpResponse } from 'msw';
 import { mockStore } from './store';
 import {
@@ -19,6 +20,33 @@ import {
  * Intercepts requests matching both localhost:8000 and relative paths.
  */
 export const handlers = [
+  ...createAdminHandlers(),
+  ...['author', 'category'].flatMap(resource => {
+    const path = `*/admin/api/${resource}/:id/names`;
+    return [
+      http.get(path, ({ params, request }) => {
+        const query = new URL(request.url).searchParams;
+        const page = Number(query.get('page') || 1);
+        const size = Number(query.get('page_size') || 10);
+        const search = query.get('search')?.toLowerCase() ?? '';
+        const names = mockStore.getNames(resource + '/' + params.id)
+          .filter(row => row.name.toLowerCase().includes(search));
+        return HttpResponse.json({
+          page, page_size: size, total: names.length,
+          names: names.slice((page - 1) * size, page * size),
+        });
+      }),
+      http.put(path + '/:language', async ({ params, request }) => {
+        const body = await request.json() as { name: string };
+        mockStore.setName(resource + '/' + params.id, String(params.language), body.name);
+        return new HttpResponse(null, { status: 200 });
+      }),
+      http.delete(path + '/:language', ({ params }) => {
+        mockStore.setName(resource + '/' + params.id, String(params.language));
+        return new HttpResponse(null, { status: 200 });
+      }),
+    ];
+  }),
   // ==========================================
   // AUTH
   // ==========================================
@@ -293,12 +321,7 @@ export const handlers = [
       );
     }
 
-    const created = mockStore.createBook({
-      name: body.name,
-      description: body.description,
-      author_id: body.author_id,
-      thumbnail_id: body.thumbnail_id,
-    });
+    const created = mockStore.createBook(body);
 
     return HttpResponse.json(created, { status: 201 });
   }),
@@ -315,6 +338,7 @@ export const handlers = [
     }
 
     return HttpResponse.json({
+      ...mockStore.bookMetadata(id),
       id: book.id,
       name: book.name,
       description: book.description,
@@ -352,6 +376,7 @@ export const handlers = [
       );
     }
 
+    mockStore.updateBookMetadata(id, body);
     if (body.name) book.name = body.name;
     if (body.description) book.description = body.description;
     if (body.publisher_id) {
@@ -528,7 +553,7 @@ export const handlers = [
     const pageSize = parseInt(url.searchParams.get('page_size') || '10', 10);
     const parentId = url.searchParams.get('parent_id') || undefined;
 
-    const data = mockStore.getCategoriesAdmin({ page, pageSize, parentId });
+    const data = mockStore.getCategoriesAdmin({ page, pageSize, parentId, search: url.searchParams.get('search') || undefined });
     return HttpResponse.json(data);
   }),
 
@@ -611,11 +636,18 @@ export const handlers = [
     }
   }),
 
-  http.put('*/admin/api/category/:id', async ({ params, request }) => {
+  http.get('*/admin/api/category/:id', ({ params }) => {
+    const category = mockStore.getCategory(String(params.id));
+    if (!category) return new HttpResponse(null, { status: 404 });
+    const parent = mockStore.getCategory(category.parent_id || '');
+    return HttpResponse.json({ ...category, parent_name: parent?.name ?? null });
+  }),
+
+  http.patch('*/admin/api/category/:id', async ({ params, request }) => {
     const id = params.id as string;
     try {
-      const body = (await request.json()) as { name: string };
-      const updated = mockStore.updateCategory(id, body.name);
+      const body = (await request.json()) as { name: string; parent_id?: string; clear_parent?: boolean };
+      const updated = mockStore.updateCategory(id, body.name, body.clear_parent ? null : body.parent_id);
       return HttpResponse.json(updated, { status: 200 });
     } catch (err) {
       return HttpResponse.json(
@@ -664,39 +696,7 @@ export const handlers = [
       'image/png',
       'image/jpeg',
       'image/webp',
-      // ==========================================
-  // REPORTS
-  // ==========================================
-  http.get('*/admin/api/reports/records/purchase', ({ request }) => {
-    const scenario = mockStore.getScenario();
-    if (scenario === 'SERVER_ERROR') {
-      return HttpResponse.json({ title: 'Internal Server Error', status: 500 }, { status: 500 });
-    }
-    const url = new URL(request.url);
-    const page = parseInt(url.searchParams.get('page') || '1', 10);
-    const pageSize = parseInt(url.searchParams.get('page_size') || '50', 10);
-    const period = url.searchParams.get('period') || undefined;
-    const date_start = url.searchParams.get('date_start') || undefined;
-    const date_end = url.searchParams.get('date_end') || undefined;
-    const result = mockStore.getPurchaseRecords({ page, pageSize, period, date_start, date_end });
-    return HttpResponse.json(result);
-  }),
-
-  http.get('*/admin/api/reports/records/subscription', ({ request }) => {
-    const scenario = mockStore.getScenario();
-    if (scenario === 'SERVER_ERROR') {
-      return HttpResponse.json({ title: 'Internal Server Error', status: 500 }, { status: 500 });
-    }
-    const url = new URL(request.url);
-    const page = parseInt(url.searchParams.get('page') || '1', 10);
-    const pageSize = parseInt(url.searchParams.get('page_size') || '50', 10);
-    const period = url.searchParams.get('period') || undefined;
-    const date_start = url.searchParams.get('date_start') || undefined;
-    const date_end = url.searchParams.get('date_end') || undefined;
-    const result = mockStore.getSubscriptionRecords({ page, pageSize, period, date_start, date_end });
-    return HttpResponse.json(result);
-  }),
-];
+    ];
 
     if (!body?.content_type || !allowedContentTypes.includes(body.content_type)) {
       return HttpResponse.json(
@@ -762,4 +762,122 @@ export const handlers = [
     const stats = mockStore.getDashboardStats();
     return HttpResponse.json(stats);
   }),
+
+  http.get('*/admin/api/reports/revenue/summary', ({ request }) => {
+    const { purchases, subscriptions } = reportRecords(request);
+    const records = [...purchases, ...subscriptions];
+    const revenue = (rows: typeof records) => rows.reduce((sum, row) => sum + Number(row.paid_price), 0).toFixed(2);
+    const plans = new Map(subscriptions.map(row => [row.plan.id, row.plan.name]));
+    return HttpResponse.json({
+      total_transactions: records.length,
+      total_revenue: revenue(records),
+      subscriptions: {
+        total_count: subscriptions.length,
+        total_revenue: revenue(subscriptions),
+        by_plan: Array.from(plans, ([plan_id, plan_name]) => {
+          const rows = subscriptions.filter(row => row.plan.id === plan_id);
+          return { plan_id, plan_name, count: rows.length, revenue: revenue(rows) };
+        }),
+      },
+      purchases: {
+        total_count: purchases.length,
+        total_revenue: revenue(purchases),
+        book_only_revenue: revenue(purchases.filter(row => row.type === 'book_only')),
+        audio_only_revenue: revenue(purchases.filter(row => row.type === 'audio_only')),
+        both_revenue: revenue(purchases.filter(row => row.type === 'both')),
+        book_only_count: purchases.filter(row => row.type === 'book_only').length,
+        audio_only_count: purchases.filter(row => row.type === 'audio_only').length,
+        both_count: purchases.filter(row => row.type === 'both').length,
+      },
+    });
+  }),
+
+  http.get('*/admin/api/reports/revenue/graph', ({ request }) => {
+    const { purchases, subscriptions } = reportRecords(request);
+    const interval = new URL(request.url).searchParams.get('granularity');
+    const days = new Map<string, { purchase: number; subscription: number }>();
+    for (const row of [...purchases, ...subscriptions]) {
+      const date = new Date(row.created_at);
+      date.setHours(0, 0, 0, 0);
+      if (interval === 'monthly' || interval === 'yearly') date.setDate(1);
+      if (interval === 'yearly') date.setMonth(0);
+      const key = date.toISOString();
+      const amounts = days.get(key) ?? { purchase: 0, subscription: 0 };
+      const kind = row.type === 'init' || row.type === 'renewal' ? 'subscription' : 'purchase';
+      amounts[kind] += Number(row.paid_price);
+      days.set(key, amounts);
+    }
+    return HttpResponse.json({
+      points: Array.from(days.keys()).sort().map(bucket => ({
+        bucket,
+        purchase_revenue: days.get(bucket)!.purchase.toFixed(2),
+        subscription_revenue: days.get(bucket)!.subscription.toFixed(2),
+      })),
+    });
+  }),
+
+  http.get('*/admin/api/reports/top-sellers', ({ request }) => {
+    const { purchases } = reportRecords(request);
+    const type = new URL(request.url).searchParams.get('type');
+    const groups = new Map<string, typeof purchases>();
+    for (const row of purchases) {
+      if (row.type !== type) continue;
+      const group = groups.get(row.plan.id) ?? [];
+      group.push(row);
+      groups.set(row.plan.id, group);
+    }
+    const sort = new URL(request.url).searchParams.get('sort_by') === 'revenue' ? 'total_revenue' : 'total_sales';
+    const books = Array.from(groups, ([book_id, rows]) => ({
+      book_id,
+      book_name: rows[0].plan.name,
+      author: null,
+      book_only_sales: type === 'book_only' ? rows.length : 0,
+      audio_only_sales: type === 'audio_only' ? rows.length : 0,
+      both_sales: type === 'both' ? rows.length : 0,
+      total_sales: rows.length,
+      total_revenue: rows.reduce((sum, row) => sum + Number(row.paid_price), 0).toFixed(2),
+    })).sort((a, b) => Number(b[sort]) - Number(a[sort]));
+    return HttpResponse.json({ books: books.slice(0, 5) });
+  }),
+
+  http.get('*/admin/api/reports/records/purchase', ({ request }) => {
+    const scenario = mockStore.getScenario();
+    if (scenario === 'SERVER_ERROR') {
+      return HttpResponse.json({ title: 'Internal Server Error', status: 500 }, { status: 500 });
+    }
+    const url = new URL(request.url);
+    const page = parseInt(url.searchParams.get('page') || '1', 10);
+    const pageSize = parseInt(url.searchParams.get('page_size') || '50', 10);
+    const period = url.searchParams.get('period') || undefined;
+    const date_start = url.searchParams.get('date_start') || undefined;
+    const date_end = url.searchParams.get('date_end') || undefined;
+    const result = mockStore.getPurchaseRecords({ page, pageSize, period, date_start, date_end });
+    return HttpResponse.json(result);
+  }),
+
+  http.get('*/admin/api/reports/records/subscription', ({ request }) => {
+    const scenario = mockStore.getScenario();
+    if (scenario === 'SERVER_ERROR') {
+      return HttpResponse.json({ title: 'Internal Server Error', status: 500 }, { status: 500 });
+    }
+    const url = new URL(request.url);
+    const page = parseInt(url.searchParams.get('page') || '1', 10);
+    const pageSize = parseInt(url.searchParams.get('page_size') || '50', 10);
+    const period = url.searchParams.get('period') || undefined;
+    const date_start = url.searchParams.get('date_start') || undefined;
+    const date_end = url.searchParams.get('date_end') || undefined;
+    const result = mockStore.getSubscriptionRecords({ page, pageSize, period, date_start, date_end });
+    return HttpResponse.json(result);
+  }),
 ];
+function reportRecords(request: Request) {
+  const query = new URL(request.url).searchParams;
+  const dates = {
+    date_start: query.get('date_start') || undefined,
+    date_end: query.get('date_end') || undefined,
+  };
+  return {
+    purchases: mockStore.getPurchaseRecords(dates).records ?? [],
+    subscriptions: mockStore.getSubscriptionRecords(dates).records ?? [],
+  };
+}

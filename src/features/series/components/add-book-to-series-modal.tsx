@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addBookToSeriesSchema, AddBookToSeriesFormData } from '../schemas/series-schema';
-import { useAddBookToSeries } from '../hooks/use-series';
+import { useSaveSeriesBook } from '../hooks/use-series';
 import { useBooks } from '@/features/books/hooks/use-books';
 import { Modal } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
@@ -42,7 +42,7 @@ export function AddBookToSeriesModal({
   // Fetch available books from the catalog
   const { data: booksData, isLoading: isLoadingBooks } = useBooks({
     pageSize: 100,
-  });
+  }, { enabled: isOpen && !existingBook });
 
   const allBooks = booksData?.books || [];
 
@@ -74,14 +74,14 @@ export function AddBookToSeriesModal({
     }
   }, [isOpen, existingBook, defaultPosition, reset]);
 
-  const addMutation = useAddBookToSeries(seriesId, () => {
+  const saveMutation = useSaveSeriesBook(seriesId, () => {
     reset();
     setFormError(null);
     onClose();
     if (onSuccess) {
       onSuccess();
     }
-  });
+  }, existingBook?.id);
 
   const handleModalClose = () => {
     reset();
@@ -92,13 +92,13 @@ export function AddBookToSeriesModal({
   const onSubmit = async (data: AddBookToSeriesFormData) => {
     setFormError(null);
     try {
-      await addMutation.mutateAsync({
+      await saveMutation.mutateAsync({
         bookId: data.bookId,
         position: Number(data.position),
       });
     } catch (err: unknown) {
       if (err instanceof ApiError) {
-        setFormError(err.message || 'Failed to add book to series.');
+        setFormError(err.message || 'Failed to save the volume.');
       } else if (err instanceof Error) {
         setFormError(err.message);
       } else {
@@ -242,7 +242,7 @@ export function AddBookToSeriesModal({
           </Button>
           <Button
             type="submit"
-            isLoading={addMutation.isPending}
+            isLoading={saveMutation.isPending}
             disabled={!selectedBookId}
             leftIcon={existingBook ? <BookOpen className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             className="bg-[#1e4634] hover:bg-[#153426] text-white"

@@ -25,6 +25,7 @@ import {
   Sparkle,
 } from '@phosphor-icons/react';
 import { useBooks } from '@/features/books/hooks/use-books';
+import { usePlans } from '@/features/plans/hooks/use-plans';
 import { useDashboardStats } from '@/features/dashboard/hooks/use-dashboard-stats';
 import { useReports } from '@/features/reports/hooks/use-reports';
 import { useSeries } from '@/features/series/hooks/use-series';
@@ -55,24 +56,25 @@ const LANGUAGE_LABELS: Record<string, string> = {
 };
 
 export default function DashboardPage() {
-  const { data: booksData, isLoading: booksLoading } = useBooks({ page: 1, pageSize: 5 });
-  const { data: statsData } = useDashboardStats();
-  const { data: reportsData, isLoading: reportsLoading } = useReports('30d');
-  const { data: seriesData } = useSeries({ page: 1, pageSize: 5 });
+  const { data: booksData, isLoading: booksLoading, error: booksError } = useBooks({ page: 1, pageSize: 5 });
+  const { data: statsData, error: statsError, refetch: retryStats } = useDashboardStats();
+  const { data: plansData } = usePlans({ pageSize: 1 });
+  const { data: reportsData, isLoading: reportsLoading, error: reportsError } = useReports('30d');
+  const { data: seriesData, error: seriesError, isLoading: seriesLoading } = useSeries({ page: 1, pageSize: 5 });
 
-  const totalBooks = statsData?.totalBooks ?? booksData?.total ?? 0;
-  const totalAuthors = statsData?.totalAuthors ?? 0;
-  const totalCategories = statsData?.totalCategories ?? 0;
-  const rootCategoriesCount = statsData?.rootCategoriesCount ?? 0;
-  const subCategoriesCount = statsData?.subCategoriesCount ?? 0;
-  const totalPublishers = statsData?.totalPublishers ?? 0;
+  const totalBooks = statsData?.totalBooks ?? booksData?.total ?? '—';
+  const totalAuthors = statsData?.totalAuthors ?? '—';
+  const totalCategories = statsData?.totalCategories ?? '—';
+  const rootCategoriesCount = statsData?.rootCategoriesCount ?? '—';
+  const subCategoriesCount = statsData?.subCategoriesCount ?? '—';
+  const totalPublishers = statsData?.totalPublishers ?? '—';
 
   const recentBooks = booksData?.books || [];
-  const totalSeries = seriesData?.total ?? 0;
+  const totalSeries = seriesData?.total ?? '—';
 
-  const totalRevenue = reportsData?.summary?.totalIncome ?? 0;
-  const totalBooksSold = reportsData?.summary?.booksSold ?? 0;
-  const audioSharePercent = reportsData?.summary?.audiobookSharePercent ?? 0;
+  const totalRevenue = reportsData ? reportsData.summary.totalIncome.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ETB' : '—';
+  const totalBooksSold = reportsData?.summary?.booksSold ?? '—';
+  const audioSharePercent = reportsData?.summary?.audiobookSharePercent ?? '—';
   const chartData = reportsData?.dailyTrend || [];
 
   return (
@@ -121,10 +123,7 @@ export default function DashboardPage() {
               <Sparkle className="w-3.5 h-3.5 text-emerald-300" weight="fill" />
               <span>TEWBA Digital Bookstore Engine</span>
             </div>
-            <div className="flex items-center gap-2 text-[11px] font-medium text-emerald-200/80">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Live Database Synchronized</span>
-            </div>
+            {statsError && <button type="button" className="text-xs underline" onClick={() => retryStats()}>Catalog statistics unavailable. Retry</button>}
           </div>
 
           {/* Hero Content */}
@@ -164,7 +163,7 @@ export default function DashboardPage() {
               <div className="flex items-center justify-between text-xs">
                 <span className="text-emerald-100/80 font-medium">30d Revenue</span>
                 <span className="font-bold text-white text-sm">
-                  ${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {totalRevenue}
                 </span>
               </div>
               <div className="h-px bg-white/10" />
@@ -176,7 +175,7 @@ export default function DashboardPage() {
               <div className="flex items-center justify-between text-xs">
                 <span className="text-emerald-100/80 font-medium">Audiobook Share</span>
                 <span className="font-bold text-emerald-300">
-                  {audioSharePercent}%
+                  {reportsData ? audioSharePercent + '%' : '—'}
                 </span>
               </div>
             </div>
@@ -374,7 +373,7 @@ export default function DashboardPage() {
             </div>
             <div className="my-3">
               <span className="text-2xl font-semibold text-slate-800 dark:text-slate-100 tracking-normal font-sans">
-                Active
+                {plansData?.total ?? '—'}
               </span>
               <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Reader subscription models</p>
             </div>
@@ -418,7 +417,7 @@ export default function DashboardPage() {
                 <Spinner size="md" />
                 <span className="text-xs mt-2">Loading revenue stream...</span>
               </div>
-            ) : chartData.length === 0 ? (
+            ) : reportsError ? <p>Revenue unavailable</p> : chartData.length === 0 ? (
               <div className="h-64 flex flex-col items-center justify-center text-slate-400 text-center">
                 <TrendUp className="w-8 h-8 text-slate-300 dark:text-slate-600 mb-2" />
                 <span className="text-xs font-medium">No sales data recorded in this period</span>
@@ -433,7 +432,7 @@ export default function DashboardPage() {
           <div className="mt-4 pt-3 border-t border-slate-200/50 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
             <span>Aggregated from store orders & sales data</span>
             <span className="font-semibold text-slate-800 dark:text-slate-200">
-              Total Volume: ${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              Total Volume: {totalRevenue}
             </span>
           </div>
         </div>
@@ -455,7 +454,7 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {seriesData?.series && seriesData.series.length > 0 ? (
+            {seriesLoading ? <Spinner size="md" /> : seriesError ? <p>Series unavailable</p> : seriesData?.series && seriesData.series.length > 0 ? (
               <div className="space-y-2.5">
                 {seriesData.series.slice(0, 4).map((item) => (
                   <Link
@@ -524,7 +523,7 @@ export default function DashboardPage() {
             <div className="py-16 flex items-center justify-center">
               <Spinner size="md" />
             </div>
-          ) : recentBooks.length === 0 ? (
+          ) : booksError ? <p>Recent books unavailable</p> : recentBooks.length === 0 ? (
             <div className="py-16 text-center px-4">
               <BookOpen className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
               <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">No books found in catalog</p>
@@ -599,10 +598,10 @@ export default function DashboardPage() {
 
                         {/* Format */}
                         <td className="py-3 px-4 whitespace-nowrap">
-                          {book.hasAudiobook ? (
+                          {!book.hasBook && !book.hasAudiobook ? '—' : book.hasAudiobook ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">
                               <Headphones className="w-3 h-3 text-indigo-600 dark:text-indigo-400" weight="bold" />
-                              <span>Audiobook</span>
+                              <span>{book.hasBook ? 'E-Book + Audiobook' : 'Audiobook'}</span>
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50/80 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">

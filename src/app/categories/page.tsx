@@ -1,11 +1,18 @@
 'use client';
 
+import { LocalizedNamesModal } from '@/components/localized-names-modal';
+
 import React, { useState, useMemo } from 'react';
 import { AdminShell } from '@/components/layout/admin-shell';
 import { PageHeader } from '@/components/layout/page-header';
 import { CategoryTable, CategoryBreadcrumb } from '@/features/categories/components/category-table';
+import { EditCategoryModal } from '@/features/categories/components/edit-category-modal';
 import { CreateCategoryModal } from '@/features/categories/components/create-category-modal';
-import { useCategories } from '@/features/categories/hooks/use-categories';
+import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/modal';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { categoriesApi } from '@/features/categories/api/categories-api';
+import { useCategories, CATEGORIES_QUERY_KEY } from '@/features/categories/hooks/use-categories';
 import { Pagination } from '@/components/tables/pagination';
 import {
   MagnifyingGlass,
@@ -41,7 +48,8 @@ export default function CategoriesPage() {
     };
   }, [currentParentId, currentBreadcrumb.name]);
 
-  // Modal creation state
+  const [namesCategory, setNamesCategory] = useState<Category>();
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalParentId, setModalParentId] = useState<string | null>(null);
   const [modalParentCategory, setModalParentCategory] = useState<Category | null>(null);
@@ -57,12 +65,16 @@ export default function CategoriesPage() {
   const rawCategories = useMemo(() => data?.categories || [], [data?.categories]);
   const total = data?.total ?? rawCategories.length;
 
-  // Local search filter for currently displayed page
-  const displayedCategories = useMemo(() => {
-    if (!search.trim()) return rawCategories;
-    const q = search.trim().toLowerCase();
-    return rawCategories.filter((c) => c.name.toLowerCase().includes(q));
-  }, [rawCategories, search]);
+  const queryClient = useQueryClient();
+  const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
+  const deletion = useMutation({
+    mutationFn: (id: string) => categoriesApi.delete(id),
+    onSuccess: async () => {
+      if (page > 1 && rawCategories.length === 1) setPage(page - 1);
+      await queryClient.invalidateQueries({ queryKey: [CATEGORIES_QUERY_KEY] });
+      setDeleteTarget(null);
+    },
+  });
 
   // Breadcrumb navigation handlers
   const handleDrillDown = (category: Category) => {
@@ -162,7 +174,10 @@ export default function CategoriesPage() {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setPage(1);
+                setSearch(e.target.value);
+              }}
               placeholder={isRootLevel ? 'Filter root categories...' : `Filter inside ${currentParentCategory?.name}...`}
               className="w-full h-9 pl-9 pr-8 text-xs bg-white/70 dark:bg-white/[0.05] border border-white/90 dark:border-white/10 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1e4634]/20 dark:focus:ring-emerald-500/20 focus:border-[#1e4634] dark:focus:border-emerald-500 transition-colors shadow-2xs backdrop-blur-md"
             />
@@ -189,7 +204,13 @@ export default function CategoriesPage() {
       {/* Drill-Down Categories Table & Pagination */}
       <div className="space-y-0">
         <CategoryTable
-          categories={displayedCategories}
+          categories={rawCategories}
+          onDelete={(category) => {
+            deletion.reset();
+            setDeleteTarget(category);
+          }}
+          onEdit={setEditingId}
+          onNames={setNamesCategory}
           isLoading={isLoading}
           isError={isError}
           error={error}
@@ -219,7 +240,37 @@ export default function CategoriesPage() {
         )}
       </div>
 
-      {/* Guided Category Creation Modal */}
+      {deleteTarget && (
+        <Modal isOpen title="Delete category?" onClose={() => {
+          if (!deletion.isPending) setDeleteTarget(null);
+        }}>
+          <p className="text-sm break-words">
+            Delete <strong>{deleteTarget.name}</strong>? This may affect nested categories and cannot be undone.
+          </p>
+          {deletion.error && (
+            <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{deletion.error.message}</p>
+          )}
+          <div className="mt-6 flex justify-end gap-2">
+            <Button variant="secondary" disabled={deletion.isPending} onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button variant="destructive" isLoading={deletion.isPending} onClick={() => deletion.mutate(deleteTarget.id)}>
+              Delete category
+            </Button>
+          </div>
+        </Modal>
+      )}
+      {namesCategory && (
+        <LocalizedNamesModal resource="category" item={namesCategory} onClose={() => setNamesCategory(undefined)} />
+      )}
+      {editingId && (
+        <EditCategoryModal
+          id={editingId}
+          onClose={() => setEditingId(null)}
+          onSaved={() => {
+            setEditingId(null);
+            setPage(1);
+          }}
+        />
+      )}
       <CreateCategoryModal
         isOpen={isModalOpen}
         onClose={handleCloseModal}

@@ -1,5 +1,7 @@
 'use client';
 
+import { BookPricing } from '@/features/books/components/book-pricing';
+
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -51,6 +53,7 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
   const queryClient = useQueryClient();
   const [isUpdatingStatus, setIsUpdatingStatus] = React.useState(false);
   const isPublic = book.status?.toLowerCase() === 'public' || book.status?.toLowerCase() === 'published';
+  const visibilityKnown = isPublic || book.status?.toLowerCase() === 'private';
 
   const handleToggleRowStatus = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -119,6 +122,7 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
         >
           {book.name}
         </Link>
+        <BookPricing book={book} />
         {book.description && (
           <p className="text-[11px] text-slate-400 dark:text-slate-500 line-clamp-1 mt-0.5 max-w-xs font-normal">
             {book.description}
@@ -143,7 +147,7 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
 
       {/* Publication Status */}
       <td className="py-3 px-3 whitespace-nowrap">
-        {isPublic ? (
+        {!visibilityKnown ? <span className="text-xs text-slate-500">Unknown</span> : isPublic ? (
           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 backdrop-blur-sm">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             <span>Public</span>
@@ -206,7 +210,7 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
       <td className="py-3 px-3 whitespace-nowrap hidden sm:table-cell">
         <div className="flex flex-wrap gap-1 items-center max-w-[140px]">
           {/* Manuscript Badge (Detect EPUB vs PDF if asset or format available) */}
-          {(book.hasBook !== false || book.assets?.book) && (
+          {(book.hasBook || book.assets?.book) && (
             <span
               className={cn(
                 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border backdrop-blur-sm',
@@ -251,14 +255,14 @@ function BookTableRow({ book, onPrefetch, measureRef }: BookTableRowProps) {
           <button
             type="button"
             onClick={handleToggleRowStatus}
-            disabled={isUpdatingStatus}
+            disabled={!visibilityKnown || isUpdatingStatus}
             className={cn(
               'inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-all active:scale-[0.98]',
               isPublic
                 ? 'text-amber-700 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20'
                 : 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20'
             )}
-            title={isPublic ? 'Click to make Private (hide from storefront)' : 'Click to Publish to storefront'}
+            title={!visibilityKnown ? 'Visibility unavailable' : isPublic ? 'Click to make Private (hide from storefront)' : 'Click to Publish to storefront'}
           >
             {isUpdatingStatus ? (
               <Spinner size="sm" />

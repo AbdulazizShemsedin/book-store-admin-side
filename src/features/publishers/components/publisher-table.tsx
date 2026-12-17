@@ -143,7 +143,7 @@ export function PublisherTable({
                   {/* Status */}
                   <td className="py-3.5 px-4">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 backdrop-blur-sm">
-                      {pub.status || 'Active'}
+                      {pub.status || '—'}
                     </span>
                   </td>
 
@@ -154,7 +154,7 @@ export function PublisherTable({
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/70 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:text-emerald-800 dark:hover:text-emerald-300 border border-slate-200/70 dark:border-white/10 transition-colors shadow-2xs backdrop-blur-sm"
                     >
                       <BookOpen className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{pub.booksCount || 0} books</span>
+                      <span>{pub.booksCount == null ? 'View books' : pub.booksCount + ' books'}</span>
                     </Link>
                   </td>
 
