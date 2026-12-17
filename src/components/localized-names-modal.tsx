@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api/client';
 import { languageTag } from '@/lib/utils/language-tag';
@@ -10,18 +10,41 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Modal } from './ui/modal';
 
+const languages = [
+  { value: 'am', label: 'Amharic' },
+  { value: 'ar', label: 'Arabic' },
+  { value: 'en', label: 'English' },
+  { value: 'fr', label: 'French' },
+  { value: 'om', label: 'Oromo' },
+  { value: 'so', label: 'Somali' },
+  { value: 'ti', label: 'Tigrinya' },
+];
+
 interface LocalizedName {
   language: string;
   name: string;
 }
 
-interface Props {
+interface EditorProps {
   resource: 'author' | 'category';
   item: { id: string; name: string };
-  onClose: () => void;
 }
 
-export function LocalizedNamesModal({ resource, item, onClose }: Props) {
+export function useSavingNames(resource: EditorProps['resource'], id: string) {
+  return useIsMutating({ mutationKey: ['localized-names', resource, id] }) > 0;
+}
+
+export function LocalizedNamesModal({ resource, item, onClose }: EditorProps & { onClose: () => void }) {
+  const saving = useSavingNames(resource, item.id);
+  return (
+    <Modal isOpen title="Localized names" subtitle={item.name} maxWidth="lg"
+      onClose={() => !saving && onClose()}>
+      <LocalizedNamesEditor key={item.id} resource={resource} item={item} />
+    </Modal>
+  );
+}
+
+export function LocalizedNamesEditor({ resource, item }: EditorProps) {
   const client = useQueryClient();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -29,6 +52,7 @@ export function LocalizedNamesModal({ resource, item, onClose }: Props) {
   const [editing, setEditing] = useState<LocalizedName>();
   const [removing, setRemoving] = useState<LocalizedName>();
   const [language, setLanguage] = useState('');
+  const [customTag, setCustomTag] = useState('');
   const [name, setName] = useState('');
   const path = `/admin/api/${resource}/${item.id}/names`;
   const pageSize = 5;
@@ -40,9 +64,10 @@ export function LocalizedNamesModal({ resource, item, onClose }: Props) {
   });
   const rows = data?.names ?? [];
   const save = useMutation({
+    mutationKey: ['localized-names', resource, item.id],
     mutationFn: async (action: 'save' | 'remove') => {
-      const tag = removing?.language ?? editing?.language ?? languageTag(language);
-      if (!tag) throw new Error('Enter a valid language tag such as am, om or en-US.');
+      const tag = removing?.language ?? editing?.language ?? languageTag(language === 'other' ? customTag : language);
+      if (!tag) throw new Error('Enter a valid language tag, such as en-US.');
       const endpoint = path + '/' + encodeURIComponent(tag);
       if (action === 'remove') {
         await apiClient.delete(endpoint);
@@ -70,12 +95,11 @@ export function LocalizedNamesModal({ resource, item, onClose }: Props) {
     setRemoving(undefined);
     setEditing(row);
     setLanguage(row?.language ?? '');
+    setCustomTag('');
     setName(row?.name ?? '');
   }
 
   return (
-    <Modal isOpen title="Localized names" subtitle={item.name} maxWidth="lg"
-      onClose={() => !save.isPending && onClose()}>
       <div className="space-y-4 text-sm">
         {removing ? (
           <>
@@ -93,9 +117,26 @@ export function LocalizedNamesModal({ resource, item, onClose }: Props) {
               event.preventDefault();
               save.mutate('save');
             }}>
-              <div className="grid gap-3 sm:grid-cols-[9rem_1fr]">
-                <Input label="Language tag" placeholder="e.g. am" required value={language}
-                  disabled={!!editing || save.isPending} onChange={event => setLanguage(event.target.value)} />
+              <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+                <div className="space-y-1.5">
+                  <label htmlFor="localized-language" className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    Language<span aria-hidden="true" className="ml-1 text-red-500">*</span>
+                  </label>
+                  <select id="localized-language" required value={language}
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm focus:border-emerald-700 disabled:opacity-60 dark:border-slate-800 dark:bg-slate-900"
+                    disabled={!!editing || save.isPending} onChange={event => setLanguage(event.target.value)}>
+                    <option value="" disabled>Select language</option>
+                    {languages.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    {!editing && <option value="other">Other language</option>}
+                    {editing && !languages.some(option => option.value === editing.language) && (
+                      <option value={editing.language}>{editing.language}</option>
+                    )}
+                  </select>
+                  {!editing && language === 'other' && (
+                    <Input label="Language tag" placeholder="e.g. en-US" required value={customTag}
+                      disabled={save.isPending} onChange={event => setCustomTag(event.target.value)} />
+                  )}
+                </div>
                 <Input label="Localized name" dir="auto" required maxLength={128} value={name}
                   disabled={save.isPending} onChange={event => setName(event.target.value)} />
               </div>
@@ -117,7 +158,7 @@ export function LocalizedNamesModal({ resource, item, onClose }: Props) {
             <ul className="divide-y divide-slate-200 dark:divide-slate-700">
               {rows.map(row => (
                 <li key={row.language} className="flex items-center gap-2 py-2">
-                  <span className="text-xs text-slate-500">{row.language}</span>
+                  <span className="text-xs text-slate-500">{languages.find(option => option.value === row.language)?.label ?? row.language}</span>
                   <bdi className="min-w-0 flex-1 break-words">{row.name}</bdi>
                   <Button size="sm" variant="ghost" disabled={save.isPending} onClick={() => reset(row)}>Edit</Button>
                   <Button size="sm" variant="ghost" className="text-red-600" disabled={save.isPending}
@@ -140,6 +181,5 @@ export function LocalizedNamesModal({ resource, item, onClose }: Props) {
         )}
         {save.error && <p role="alert" className="text-red-600 dark:text-red-400">{save.error.message}</p>}
       </div>
-    </Modal>
   );
 }
